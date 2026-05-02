@@ -77,82 +77,84 @@ export function JournalScreen(p){
         </Card>
         {sel?createPortal(
           <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)setSel(null);}}>
-            <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"24px 24px 36px",maxHeight:"85vh",overflowY:"auto"}}>
-              <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
-                <div style={{fontSize:18,fontWeight:700,color:TXT}}>{fmtDate(sel.date)}</div>
-                <button onClick={function(){setSel(null);}} style={{width:32,height:32,borderRadius:9,background:SURF2,border:"1px solid "+BORD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:16,color:MUT,flexShrink:0}}>✕</button>
-              </div>
-              <div onClick={function(){setForm(function(f){return Object.assign({},f,{done:!f.done});});}} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"18px 16px",borderRadius:14,border:"2px solid "+(form.done?OR:BORD),background:form.done?"linear-gradient(135deg,"+OR+"22,"+OR+"08)":SURF2,cursor:"pointer",marginBottom:16,transition:"all .2s"}}>
-                <div>
-                  <div style={{fontSize:15,fontWeight:700,color:form.done?OR:TXT}}>{form.done?"✅ Séance accomplie !":"Marquer comme accomplie"}</div>
-                  <div style={{fontSize:11,color:form.done?OR+"aa":MUT,marginTop:3}}>{form.done?"Bravo, continue comme ça !":"Coche ici une fois ta séance terminée"}</div>
+            <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
+              <div style={{overflowY:"auto",flex:1,minHeight:0,padding:"24px 24px 0"}}>
+                <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+                  <div style={{fontSize:18,fontWeight:700,color:TXT}}>{fmtDate(sel.date)}</div>
+                  <button onClick={function(){setSel(null);}} style={{width:32,height:32,borderRadius:9,background:SURF2,border:"1px solid "+BORD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:16,color:MUT,flexShrink:0}}>✕</button>
                 </div>
-                <div style={{width:28,height:28,borderRadius:8,background:form.done?OR:"transparent",border:"2px solid "+(form.done?OR:BORD),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:16,flexShrink:0,transition:"all .2s"}}>{form.done?"✓":""}</div>
-              </div>
-              <div style={{marginBottom:10}}>
-                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance (km)</label>
-                <input value={form.km} onChange={function(e){setForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" placeholder="12" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
-              </div>
-              <div style={{marginBottom:10}}>
-                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée</label>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-                  <div style={{position:"relative"}}>
-                    <input value={form.hours} onChange={function(e){setForm(function(f){return Object.assign({},f,{hours:e.target.value});});}} type="number" min="0" max="23" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 36px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
-                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>h</span>
+                <div onClick={function(){setForm(function(f){return Object.assign({},f,{done:!f.done});});}} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"18px 16px",borderRadius:14,border:"2px solid "+(form.done?OR:BORD),background:form.done?"linear-gradient(135deg,"+OR+"22,"+OR+"08)":SURF2,cursor:"pointer",marginBottom:16,transition:"all .2s"}}>
+                  <div>
+                    <div style={{fontSize:15,fontWeight:700,color:form.done?OR:TXT}}>{form.done?"✅ Séance accomplie !":"Marquer comme accomplie"}</div>
+                    <div style={{fontSize:11,color:form.done?OR+"aa":MUT,marginTop:3}}>{form.done?"Bravo, continue comme ça !":"Coche ici une fois ta séance terminée"}</div>
                   </div>
-                  <div style={{position:"relative"}}>
-                    <input value={form.min} onChange={function(e){setForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" min="0" max="59" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 40px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
-                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>min</span>
+                  <div style={{width:28,height:28,borderRadius:8,background:form.done?OR:"transparent",border:"2px solid "+(form.done?OR:BORD),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:16,flexShrink:0,transition:"all .2s"}}>{form.done?"✓":""}</div>
+                </div>
+                <div style={{marginBottom:10}}>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance (km)</label>
+                  <input value={form.km} onChange={function(e){setForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" placeholder="12" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                </div>
+                <div style={{marginBottom:10}}>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée</label>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <div style={{position:"relative"}}>
+                      <input value={form.hours} onChange={function(e){setForm(function(f){return Object.assign({},f,{hours:e.target.value});});}} type="number" min="0" max="23" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 36px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                      <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>h</span>
+                    </div>
+                    <div style={{position:"relative"}}>
+                      <input value={form.min} onChange={function(e){setForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" min="0" max="59" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 40px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                      <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>min</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              {planLevel(p.profile)>=1?(
-                <label style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px",borderRadius:10,background:BL+"18",border:"1px solid "+BL+"44",color:BL,fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:14}}>
-                  📎 Importer un tracé GPX (Garmin, Polar…)
-                  <input type="file" accept=".gpx" style={{display:"none"}} onChange={function(e){
-                    var file=e.target.files&&e.target.files[0];if(!file)return;
-                    var reader=new FileReader();
-                    reader.onload=function(ev){try{
-                      var track=parseGpx(ev.target.result);
-                      if(track.length>0){
-                        var km=calcTrackKm(track);
-                        var secDur=track[0].ts&&track[track.length-1].ts?Math.round((track[track.length-1].ts-track[0].ts)/1000):null;
-                        var minDur=secDur?Math.round(secDur/60):null;
-                        var gpxH=minDur?String(Math.floor(minDur/60)):"";
-                        var gpxM=minDur?String(minDur%60):"";
-                        setForm(function(f){return Object.assign({},f,{track:track,km:String(km.toFixed(2)),hours:gpxH||f.hours,min:gpxM||f.min,done:true});});
-                      }
-                    }catch(e){alert("Fichier GPX invalide ou corrompu.");}}
-                    ;reader.readAsText(file);e.target.value="";
-                  }}/>
-                </label>
-              ):(
-                <div onClick={function(){setShowGpxUpgradeJ(true);}} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px",borderRadius:10,background:SURF2,border:"1px solid "+BORD,color:MUT,fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:14}}>
-                  🔒 Importer un tracé GPX <span style={{fontSize:10,color:BL,fontWeight:700,marginLeft:4}}>Essentiel+</span>
+                {planLevel(p.profile)>=1?(
+                  <label style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px",borderRadius:10,background:BL+"18",border:"1px solid "+BL+"44",color:BL,fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:14}}>
+                    📎 Importer un tracé GPX (Garmin, Polar…)
+                    <input type="file" accept=".gpx" style={{display:"none"}} onChange={function(e){
+                      var file=e.target.files&&e.target.files[0];if(!file)return;
+                      var reader=new FileReader();
+                      reader.onload=function(ev){try{
+                        var track=parseGpx(ev.target.result);
+                        if(track.length>0){
+                          var km=calcTrackKm(track);
+                          var secDur=track[0].ts&&track[track.length-1].ts?Math.round((track[track.length-1].ts-track[0].ts)/1000):null;
+                          var minDur=secDur?Math.round(secDur/60):null;
+                          var gpxH=minDur?String(Math.floor(minDur/60)):"";
+                          var gpxM=minDur?String(minDur%60):"";
+                          setForm(function(f){return Object.assign({},f,{track:track,km:String(km.toFixed(2)),hours:gpxH||f.hours,min:gpxM||f.min,done:true});});
+                        }
+                      }catch(e){alert("Fichier GPX invalide ou corrompu.");}}
+                      ;reader.readAsText(file);e.target.value="";
+                    }}/>
+                  </label>
+                ):(
+                  <div onClick={function(){setShowGpxUpgradeJ(true);}} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px",borderRadius:10,background:SURF2,border:"1px solid "+BORD,color:MUT,fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:14}}>
+                    🔒 Importer un tracé GPX <span style={{fontSize:10,color:BL,fontWeight:700,marginLeft:4}}>Essentiel+</span>
+                  </div>
+                )}
+                {form.track&&form.track.length>1&&<div style={{marginBottom:14}}><RunMap track={form.track} height={160}/></div>}
+                <div style={{marginBottom:14}}>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:10}}>Ressenti</label>
+                  <div style={{display:"flex",gap:8}}>{feels.map(function(e,i){return <div key={i} onClick={function(){setForm(function(f){return Object.assign({},f,{feel:i});});}} style={{flex:1,textAlign:"center",padding:"10px 4px",borderRadius:10,border:"1.5px solid "+(form.feel===i?OR:BORD),background:form.feel===i?OR+"15":SURF2,cursor:"pointer",fontSize:20}}>{e}</div>;})} </div>
                 </div>
-              )}
-              {form.track&&form.track.length>1&&<div style={{marginBottom:14}}><RunMap track={form.track} height={160}/></div>}
-              <div style={{marginBottom:14}}>
-                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:10}}>Ressenti</label>
-                <div style={{display:"flex",gap:8}}>{feels.map(function(e,i){return <div key={i} onClick={function(){setForm(function(f){return Object.assign({},f,{feel:i});});}} style={{flex:1,textAlign:"center",padding:"10px 4px",borderRadius:10,border:"1.5px solid "+(form.feel===i?OR:BORD),background:form.feel===i?OR+"15":SURF2,cursor:"pointer",fontSize:20}}>{e}</div>;})} </div>
-              </div>
-              <div style={{marginBottom:14}}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                  <label style={{fontSize:12,color:MUT}}>Effort ressenti</label>
-                  <span style={{fontSize:13,fontWeight:700,color:(function(){var r=form.rpe||5;return r<=3?GR:r<=6?"#F59E0B":r<=8?OR:RE;})()}}>{form.rpe||5}<span style={{fontSize:10,color:MUT,fontWeight:400}}>/10</span></span>
+                <div style={{marginBottom:14}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                    <label style={{fontSize:12,color:MUT}}>Effort ressenti</label>
+                    <span style={{fontSize:13,fontWeight:700,color:(function(){var r=form.rpe||5;return r<=3?GR:r<=6?"#F59E0B":r<=8?OR:RE;})()}}>{form.rpe||5}<span style={{fontSize:10,color:MUT,fontWeight:400}}>/10</span></span>
+                  </div>
+                  <input type="range" min={1} max={10} value={form.rpe||5} onChange={function(e){setForm(function(f){return Object.assign({},f,{rpe:parseInt(e.target.value)});});}} style={{width:"100%",accentColor:OR}}/>
+                  <div style={{display:"flex",justifyContent:"space-between",marginTop:3}}>
+                    <span style={{fontSize:10,color:MUT}}>Facile</span>
+                    <span style={{fontSize:10,color:MUT}}>Maximal</span>
+                  </div>
                 </div>
-                <input type="range" min={1} max={10} value={form.rpe||5} onChange={function(e){setForm(function(f){return Object.assign({},f,{rpe:parseInt(e.target.value)});});}} style={{width:"100%",accentColor:OR}}/>
-                <div style={{display:"flex",justifyContent:"space-between",marginTop:3}}>
-                  <span style={{fontSize:10,color:MUT}}>Facile</span>
-                  <span style={{fontSize:10,color:MUT}}>Maximal</span>
+                <div style={{marginBottom:16}}>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Note</label>
+                  <textarea value={form.note} onChange={function(e){setForm(function(f){return Object.assign({},f,{note:e.target.value});});}} placeholder="Comment s'est passée la sortie ?" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",minHeight:80,resize:"none",fontFamily:"inherit"}}/>
                 </div>
               </div>
-              <div style={{marginBottom:20}}>
-                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Note</label>
-                <textarea value={form.note} onChange={function(e){setForm(function(f){return Object.assign({},f,{note:e.target.value});});}} placeholder="Comment s'est passée la sortie ?" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",minHeight:80,resize:"none",fontFamily:"inherit"}}/>
-              </div>
-              <div style={{display:"flex",gap:10}}>
+              <div style={{display:"flex",gap:10,padding:"12px 24px",paddingBottom:"calc(20px + env(safe-area-inset-bottom, 0px))",borderTop:"1px solid "+BORD,flexShrink:0}}>
                 <Btn label="Annuler" onClick={function(){setSel(null);}} variant="ghost" style={{flex:1}}/>
                 <Btn label={saving?"Enregistrement…":"Enregistrer"} onClick={save} disabled={saving} style={{flex:2,opacity:saving?0.6:1}}/>
               </div>
