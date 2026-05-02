@@ -661,9 +661,8 @@ export default function App(){
         </div>
       )}
       {planAdaptModal&&(
-        <div style={{position:"fixed",inset:0,zIndex:800,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(){setPlanAdaptModal(null);}}>
-          <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.6)"}}/>
-          <div style={{position:"relative",width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",padding:"28px 24px 40px",boxShadow:"0 -8px 40px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{position:"fixed",inset:0,zIndex:800,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)"}} onClick={function(){setPlanAdaptModal(null);}}>
+          <div style={{width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",padding:"28px 24px 40px",boxShadow:"0 -8px 40px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
             <div style={{width:40,height:4,background:"#444",borderRadius:2,margin:"0 auto 24px"}}/>
             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
               <span style={{fontSize:28}}>🔄</span>
