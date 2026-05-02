@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { stravaAuthUrl } from "../utils/strava.js";
 import { fmtDate, fmtPaceSec, fmtDuration } from "../utils/date.js";
@@ -254,7 +253,7 @@ export function SuiviScreen(p){
     </div>
     {showMapModal&&lastTracked&&<MapModal track={lastTracked[1].track} onClose={function(){setShowMapModal(false);}}/>}
     {showGpxUpgrade&&<UpgradeModal feature="Import GPX" minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowGpxUpgrade(false);}} onUpgrade={function(){setShowGpxUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {showValModal&&createPortal(
+    {showValModal&&(
       <div style={{position:"fixed",top:0,left:0,right:0,height:window.innerHeight+"px",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)"}} onClick={function(){setShowValModal(false);}}>
         <div style={{width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:Math.round(window.innerHeight*0.85)+"px",overflow:"hidden",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{padding:"20px 20px 0",flexShrink:0}}>
@@ -301,7 +300,7 @@ export function SuiviScreen(p){
           </div>
         </div>
       </div>
-    ,document.body)}
+    )}
 </>
   );
 }

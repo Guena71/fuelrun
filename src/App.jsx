@@ -513,7 +513,7 @@ export default function App(){
   return(
     <div style={{background:BG,minHeight:"100vh",display:"flex",justifyContent:"center",overflowX:"hidden",maxWidth:"100vw"}}>
       <div style={{width:"100%",maxWidth:430,background:BG,height:"100vh",display:"flex",flexDirection:"column",overflowX:"hidden"}}>
-        <div id="main-scroll" style={{flex:1,overflowY:"auto",overflowX:"hidden",touchAction:"pan-y",paddingBottom:80,isolation:"isolate"}}>
+        <div id="main-scroll" style={{flex:1,overflowY:"auto",overflowX:"hidden",touchAction:"pan-y",paddingBottom:80}}>
           <Routes>
             <Route path="/" element={<Navigate to="/home" replace/>}/>
             <Route path="/home" element={
