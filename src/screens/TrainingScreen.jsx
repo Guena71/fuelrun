@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { weeksUntil, fmtDate, fmtS } from "../utils/date.js";
 import { buildPlan, getPlanWeeks, getCourseReadiness } from "../utils/plan.js";
@@ -382,9 +383,9 @@ export function TrainingScreen(p){
     {showStrategy&&<RaceStrategyModal race={p.race} onClose={function(){setShowStrategy(false);}}/>}
     {showStrategyUpgrade&&<UpgradeModal feature="Stratégie de course · Temps de passage" minPlanLabel="Pro" minPlanColor={OR} onClose={function(){setShowStrategyUpgrade(false);}} onUpgrade={function(){setShowStrategyUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {showPlanUpgrade&&<UpgradeModal feature={"Plan complet · "+planWeeks.length+" semaines"} minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowPlanUpgrade(false);}} onUpgrade={function(){setShowPlanUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {validateSess&&(
-      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)setValidateSess(null);}}>
-        <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,animation:"slideUp .3s ease",maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
+    {validateSess&&createPortal(
+      <div style={{position:"fixed",top:0,left:0,right:0,height:window.innerHeight+"px",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)"}} onClick={function(e){if(e.target===e.currentTarget)setValidateSess(null);}}>
+        <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:Math.round(window.innerHeight*0.85)+"px",overflow:"hidden",display:"flex",flexDirection:"column"}}>
           <div style={{padding:"20px 24px 0",flexShrink:0}}>
             <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
             <div style={{fontSize:16,fontWeight:700,color:TXT,marginBottom:4}}>Valider la séance</div>
@@ -427,7 +428,7 @@ export function TrainingScreen(p){
           </div>
         </div>
       </div>
-    )}
+    ,document.body)}
 </>
   );
 }
