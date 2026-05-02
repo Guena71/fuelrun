@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { stravaAuthUrl } from "../utils/strava.js";
 import { fmtDate, fmtPaceSec, fmtDuration } from "../utils/date.js";
@@ -17,7 +18,7 @@ export function SuiviScreen(p){
   var [showGpxUpgrade,setShowGpxUpgrade]=useState(false);
   var [showMapModal,setShowMapModal]=useState(false);
   var [showValModal,setShowValModal]=useState(false);
-  var [valForm,setValForm]=useState({km:"",min:"",rpe:5});
+  var [valForm,setValForm]=useState({km:"",hours:"",min:"",rpe:5});
   var todayKey=today.toDateString();
   var todayDone=!!(entries[todayKey]&&entries[todayKey].done);
 
@@ -45,16 +46,16 @@ export function SuiviScreen(p){
 
   function openValModal(){
     var defaultKm=adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"";
-    setValForm({km:defaultKm,min:"",rpe:5});
+    setValForm({km:defaultKm,hours:"",min:"",rpe:5});
     setShowValModal(true);
   }
 
   function saveVal(){
     var km=parseFloat(valForm.km)||(todaySess?todaySess.km||5:5);
-    var min=valForm.min?parseFloat(valForm.min):null;
+    var totalMin=(parseInt(valForm.hours)||0)*60+(parseInt(valForm.min)||0);
     var prev=entries[todayKey]||{};
-    p.onSetEntries&&p.onSetEntries(function(e){return Object.assign({},e,{[todayKey]:Object.assign({},prev,{done:true,km:String(km),min:min?String(min):undefined,rpe:valForm.rpe})});});
-    p.onAddSession&&p.onAddSession(km,todaySess||null,{km:String(km),min:min?String(min):undefined,rpe:valForm.rpe});
+    p.onSetEntries&&p.onSetEntries(function(e){return Object.assign({},e,{[todayKey]:Object.assign({},prev,{done:true,km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe})});});
+    p.onAddSession&&p.onAddSession(km,todaySess||null,{km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe});
     setShowValModal(false);
   }
 
@@ -253,10 +254,10 @@ export function SuiviScreen(p){
     </div>
     {showMapModal&&lastTracked&&<MapModal track={lastTracked[1].track} onClose={function(){setShowMapModal(false);}}/>}
     {showGpxUpgrade&&<UpgradeModal feature="Import GPX" minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowGpxUpgrade(false);}} onUpgrade={function(){setShowGpxUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {showValModal&&(
+    {showValModal&&createPortal(
       <div style={{position:"fixed",inset:0,zIndex:500,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(){setShowValModal(false);}}>
         <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.55)"}}/>
-        <div style={{position:"relative",width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:"90vh",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{position:"relative",width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:"85vh",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{padding:"20px 20px 0",flexShrink:0}}>
             <div style={{width:36,height:4,background:"#444",borderRadius:2,margin:"0 auto 16px"}}/>
             <div style={{fontSize:15,fontWeight:700,color:"#f0f0f0",marginBottom:4}}>Valider ma séance</div>
@@ -264,18 +265,27 @@ export function SuiviScreen(p){
           <div style={{overflowY:"auto",padding:"0 20px 16px",flex:1}}>
             {adjNote&&<div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:14,padding:"7px 10px",borderRadius:8,background:RE+"15",border:"1px solid "+RE+"33"}}>⚠ {adjNote}</div>}
             {!adjNote&&todaySess&&<div style={{fontSize:11,color:"#888",marginBottom:14}}>Prévu : {todaySess.km} km{todaySess.pace?" · "+todaySess.pace+"/km":""}</div>}
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}}>
-              <div>
-                <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Distance (km)</div>
-                <input type="number" inputMode="decimal" min="0" step="0.1" placeholder={adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"km"}
-                  value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}}
-                  style={{width:"100%",background:"#252525",border:"1px solid "+(adjNote?"#7f1d1d":"#333"),borderRadius:10,padding:"11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
-              </div>
-              <div>
-                <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Durée (min)</div>
-                <input type="number" inputMode="numeric" min="0" placeholder="min"
-                  value={valForm.min} onChange={function(e){setValForm(function(f){return Object.assign({},f,{min:e.target.value});});}}
-                  style={{width:"100%",background:"#252525",border:"1px solid #333",borderRadius:10,padding:"11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
+            <div style={{marginBottom:16}}>
+              <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Distance (km)</div>
+              <input type="number" inputMode="decimal" min="0" step="0.1" placeholder={adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"km"}
+                value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}}
+                style={{width:"100%",background:"#252525",border:"1px solid "+(adjNote?"#7f1d1d":"#333"),borderRadius:10,padding:"11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
+            </div>
+            <div style={{marginBottom:16}}>
+              <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Durée</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <div style={{position:"relative"}}>
+                  <input type="number" inputMode="numeric" min="0" max="23" placeholder="0"
+                    value={valForm.hours} onChange={function(e){setValForm(function(f){return Object.assign({},f,{hours:e.target.value});});}}
+                    style={{width:"100%",background:"#252525",border:"1px solid #333",borderRadius:10,padding:"11px 40px 11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
+                  <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:"#888",pointerEvents:"none"}}>h</span>
+                </div>
+                <div style={{position:"relative"}}>
+                  <input type="number" inputMode="numeric" min="0" max="59" placeholder="0"
+                    value={valForm.min} onChange={function(e){setValForm(function(f){return Object.assign({},f,{min:e.target.value});});}}
+                    style={{width:"100%",background:"#252525",border:"1px solid #333",borderRadius:10,padding:"11px 40px 11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
+                  <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:"#888",pointerEvents:"none"}}>min</span>
+                </div>
               </div>
             </div>
             <div style={{marginBottom:8}}>
@@ -291,7 +301,8 @@ export function SuiviScreen(p){
             <button onClick={saveVal} style={{flex:2,padding:"13px",borderRadius:12,background:OR,border:"none",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Enregistrer ✓</button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     )}
 </>
   );

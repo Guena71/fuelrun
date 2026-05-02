@@ -4,7 +4,7 @@ import { RECIPES } from "../data/meals.js";
 import { TYPE_COLORS } from "../data/training.js";
 import { calcNutrition, planLevel, getRecipesTrial, RECIPES_TRIAL_DAYS } from "../utils/nutrition.js";
 import { sessionHydration } from "../utils/adaptive.js";
-import { durStr } from "../utils/date.js";
+import { durStr, fmtDuration } from "../utils/date.js";
 import { ls, lsSet } from "../utils/storage.js";
 import { Card } from "./ui.jsx";
 
@@ -106,7 +106,7 @@ export function SessionCard(p){
                 done&&actualKm!=null?(
                   // Affichage réel
                   <><span style={{fontSize:12,color:GR,fontWeight:600}}>{fmtKm(actualKm)} km</span>
-                  {actualMin&&<span style={{fontSize:12,color:SUB}}>· {actualMin} min</span>}
+                  {actualMin&&<span style={{fontSize:12,color:SUB}}>· {fmtDuration(actualMin)}</span>}
                   {actualPace&&<span style={{fontSize:12,color:GR}}>· {actualPace}/km</span>}
                   {kmDiff!==null&&Math.abs(kmDiff)>=0.1&&<span style={{fontSize:11,color:kmDiff>=0?GR:RE,fontWeight:600}}>{kmDiff>=0?"+":""}{fmtKm(kmDiff)} km vs plan</span>}</>
                 ):(
@@ -154,7 +154,7 @@ export function SessionCard(p){
                     {s.km&&<div style={{fontSize:10,color:MUT}}>planifié {s.km} km{kmDiff!=null&&Math.abs(kmDiff)>=0.1?(" · "+(kmDiff>=0?"+":"")+fmtKm(kmDiff)+" km"):""}</div>}
                   </div>}
                   {actualMin!=null&&<div>
-                    <div style={{fontSize:18,fontWeight:800,color:BL}}>{actualMin} min</div>
+                    <div style={{fontSize:18,fontWeight:800,color:BL}}>{fmtDuration(actualMin)}</div>
                     <div style={{fontSize:10,color:MUT}}>durée réelle</div>
                   </div>}
                   {actualPace&&<div>

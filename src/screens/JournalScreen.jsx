@@ -16,7 +16,7 @@ export function JournalScreen(p){
   var entries=p.entries||{};
   function setEntries(fn){p.onSetEntries&&p.onSetEntries(fn);}
   var [sel,setSel]=useState(null);
-  var [form,setForm]=useState({done:false,km:"",min:"",sec:"",feel:null,note:""});
+  var [form,setForm]=useState({done:false,km:"",hours:"",min:"",feel:null,note:""});
   var [showGps,setShowGps]=useState(false);
   var [showGpxUpgradeJ,setShowGpxUpgradeJ]=useState(false);
   var y=month.getFullYear();var mo=month.getMonth();
@@ -28,9 +28,9 @@ export function JournalScreen(p){
   function hasSess(d){for(var wi=0;wi<planWeeks.length;wi++){for(var si=0;si<planWeeks[wi].sessions.length;si++){var s=planWeeks[wi].sessions[si];if(s.date&&s.date.toDateString()===d.toDateString()&&s.type!=="race")return true;}}return false;}
   var doneE=Object.entries(entries).filter(function(e){return e[1].done;});
   var totalKm=doneE.reduce(function(s,e){return s+(parseFloat(e[1].km)||0);},0);
-  function openDay(d,defaultKm){var k=d.toDateString();var e=entries[k]||{};setSel({date:d,key:k});setForm({done:!!e.done,km:e.km||(defaultKm!=null?String(defaultKm):""),min:e.min||"",sec:e.sec||"",feel:e.feel!=null?e.feel:null,rpe:e.rpe||5,note:e.note||"",track:e.track||null});}
+  function openDay(d,defaultKm){var k=d.toDateString();var e=entries[k]||{};var totalMin=parseInt(e.min)||0;var eHours=totalMin>=60?String(Math.floor(totalMin/60)):"";var eMin=totalMin>0?String(totalMin%60):"";setSel({date:d,key:k});setForm({done:!!e.done,km:e.km||(defaultKm!=null?String(defaultKm):""),hours:eHours,min:eMin,feel:e.feel!=null?e.feel:null,rpe:e.rpe||5,note:e.note||"",track:e.track||null});}
   useEffect(function(){if(p.preselect){openDay(p.preselect.date,p.preselect.km);p.onClearPreselect&&p.onClearPreselect();}},[]);
-  function save(){var was=!entries[sel.key]||!entries[sel.key].done;setEntries(function(prev){return Object.assign({},prev,{[sel.key]:Object.assign({},form)});});if(form.done&&was&&p.onAddSession)p.onAddSession(parseFloat(form.km)||5);setSel(null);}
+  function save(){var was=!entries[sel.key]||!entries[sel.key].done;var totalMin=(parseInt(form.hours)||0)*60+(parseInt(form.min)||0);var toSave=Object.assign({},form,{min:totalMin>0?String(totalMin):"",hours:undefined});setEntries(function(prev){return Object.assign({},prev,{[sel.key]:toSave});});if(form.done&&was&&p.onAddSession)p.onAddSession(parseFloat(form.km)||5);setSel(null);}
   var feels=["😤","😓","😐","🙂","💪"];
   return(
     <><div><LogoBar/>
@@ -75,9 +75,22 @@ export function JournalScreen(p){
                 </div>
                 <div style={{width:28,height:28,borderRadius:8,background:form.done?OR:"transparent",border:"2px solid "+(form.done?OR:BORD),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:16,flexShrink:0,transition:"all .2s"}}>{form.done?"✓":""}</div>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
-                <div><label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance (km)</label><input value={form.km} onChange={function(e){setForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" placeholder="12" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit"}}/></div>
-                <div><label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée (min)</label><input value={form.min} onChange={function(e){setForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" placeholder="60" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit"}}/></div>
+              <div style={{marginBottom:10}}>
+                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance (km)</label>
+                <input value={form.km} onChange={function(e){setForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" placeholder="12" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+              </div>
+              <div style={{marginBottom:10}}>
+                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée</label>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                  <div style={{position:"relative"}}>
+                    <input value={form.hours} onChange={function(e){setForm(function(f){return Object.assign({},f,{hours:e.target.value});});}} type="number" min="0" max="23" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 36px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>h</span>
+                  </div>
+                  <div style={{position:"relative"}}>
+                    <input value={form.min} onChange={function(e){setForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" min="0" max="59" placeholder="0" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 40px 10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:12,color:MUT,pointerEvents:"none"}}>min</span>
+                  </div>
+                </div>
               </div>
               {planLevel(p.profile)>=1?(
                 <label style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px",borderRadius:10,background:BL+"18",border:"1px solid "+BL+"44",color:BL,fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:14}}>
@@ -91,7 +104,9 @@ export function JournalScreen(p){
                         var km=calcTrackKm(track);
                         var secDur=track[0].ts&&track[track.length-1].ts?Math.round((track[track.length-1].ts-track[0].ts)/1000):null;
                         var minDur=secDur?Math.round(secDur/60):null;
-                        setForm(function(f){return Object.assign({},f,{track:track,km:String(km.toFixed(2)),min:minDur?String(minDur):f.min,sec:secDur?String(secDur):f.sec,done:true});});
+                        var gpxH=minDur?String(Math.floor(minDur/60)):"";
+                        var gpxM=minDur?String(minDur%60):"";
+                        setForm(function(f){return Object.assign({},f,{track:track,km:String(km.toFixed(2)),hours:gpxH||f.hours,min:gpxM||f.min,done:true});});
                       }
                     }catch(e){alert("Fichier GPX invalide ou corrompu.");}}
                     ;reader.readAsText(file);e.target.value="";
