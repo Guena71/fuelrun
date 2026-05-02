@@ -333,7 +333,6 @@ export default function App(){
     var current=parseFloat((profile&&profile.kmWeek)||25);
     if(Math.abs(adapted-current)/current>0.15){
       setProfile(Object.assign({},profile,{kmWeek:adapted}));
-      setPlanAdaptModal({oldKm:current,newKm:adapted,weeks:result.weeks});
     }
   }
 
@@ -347,6 +346,7 @@ export default function App(){
       return{sessions:s.sessions+1,km:s.km+(parseFloat(km)||0),streak:hadYesterday?s.streak+1:1};
     });
     addXP(xp,"Séance validée");
+    showToast("Séance enregistrée ✓ +"+xp+" pts","ok");
     logEvent(analytics,"session_logged",{km:km});
     // Vérifier si le challenge de la semaine est accompli
     var wk=getWeeklyContractKey();
