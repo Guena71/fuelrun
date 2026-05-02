@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { BG, SURF, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { TYPE_COLORS } from "../data/training.js";
 import { weeksUntil, fmtS, durStr } from "../utils/date.js";
@@ -478,7 +479,7 @@ export function HomeScreen(p){
       if(goodSet.size===0&&bestScore>-Infinity)goodSet.add(scores.indexOf(bestScore));
       var goodCount=0;var goodIdxs=new Set();
       scores.forEach(function(_,i){if(goodSet.has(i)&&goodCount<3){goodIdxs.add(i);goodCount++;}});
-      return(
+      return createPortal(
         <>
         <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:300}} onClick={function(){setShowWeather(false);}}/>
         <div onClick={function(e){e.stopPropagation();}} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:301,background:BG,borderRadius:"20px 20px 0 0",padding:"20px 16px",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 90px)"}}>
@@ -503,7 +504,8 @@ export function HomeScreen(p){
               </div>
             );})}
         </div>
-        </>
+        </>,
+        document.body
       );
     })()}
     </>
