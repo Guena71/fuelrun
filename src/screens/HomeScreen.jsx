@@ -480,31 +480,35 @@ export function HomeScreen(p){
       var goodCount=0;var goodIdxs=new Set();
       scores.forEach(function(_,i){if(goodSet.has(i)&&goodCount<3){goodIdxs.add(i);goodCount++;}});
       return createPortal(
-        <>
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:300}} onClick={function(){setShowWeather(false);}}/>
-        <div onClick={function(e){e.stopPropagation();}} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:301,background:BG,borderRadius:"20px 20px 0 0",padding:"20px 16px",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 90px)"}}>
-            <div style={{width:36,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-              <div style={{fontSize:16,fontWeight:800,color:TXT}}>Météo · {hours.length} créneaux</div>
-              <button onClick={function(){setShowWeather(false);}} style={{background:"none",border:"none",color:MUT,fontSize:20,cursor:"pointer",padding:4}}>✕</button>
-            </div>
-            {hours.map(function(h,i){var isGood=goodIdxs.has(i);var showTomLabel=h.tomorrow&&(i===0||!hours[i-1].tomorrow);return(
-              <div key={i}>
-                {showTomLabel&&<div style={{fontSize:11,color:MUT,fontWeight:600,padding:"4px 2px 2px"}}>Demain matin</div>}
-                <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:12,marginBottom:6,background:isGood?OR+"12":SURF,border:"1px solid "+(isGood?OR+"44":BORD)}}>
-                  <span style={{fontSize:13,fontWeight:700,color:isGood?OR:MUT,width:34,flexShrink:0}}>{String(h.h).padStart(2,"0")}h</span>
-                  <span style={{fontSize:18,flexShrink:0}}>{wIcon(h.code)}</span>
-                  <span style={{fontSize:14,fontWeight:700,color:TXT,width:34,flexShrink:0}}>{h.temp}°</span>
-                  <div style={{flex:1,display:"flex",gap:8}}>
-                    {h.rain>0&&<span style={{fontSize:11,color:BL}}>💧{h.rain}%</span>}
-                    {h.wind>10&&<span style={{fontSize:11,color:MUT}}>💨{h.wind}km/h</span>}
-                  </div>
-                  {isGood&&<span style={{fontSize:10,fontWeight:700,color:OR,background:OR+"18",padding:"2px 8px",borderRadius:6}}>Idéal</span>}
-                </div>
+        <div style={{position:"fixed",inset:0,zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(){setShowWeather(false);}}>
+          <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.6)"}}/>
+          <div onClick={function(e){e.stopPropagation();}} style={{position:"relative",width:"100%",maxWidth:430,background:BG,borderRadius:"20px 20px 0 0",display:"flex",flexDirection:"column",maxHeight:"72vh"}}>
+            <div style={{padding:"20px 16px 12px",flexShrink:0}}>
+              <div style={{width:36,height:4,borderRadius:2,background:BORD,margin:"0 auto 14px"}}/>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                <div style={{fontSize:16,fontWeight:800,color:TXT}}>Météo · {hours.length} créneaux</div>
+                <button onClick={function(){setShowWeather(false);}} style={{background:"none",border:"none",color:MUT,fontSize:22,cursor:"pointer",padding:4,lineHeight:1}}>✕</button>
               </div>
-            );})}
-        </div>
-        </>,
+            </div>
+            <div style={{overflowY:"auto",flex:1,padding:"0 16px",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 80px)"}}>
+              {hours.map(function(h,i){var isGood=goodIdxs.has(i);var showTomLabel=h.tomorrow&&(i===0||!hours[i-1].tomorrow);return(
+                <div key={i}>
+                  {showTomLabel&&<div style={{fontSize:11,color:MUT,fontWeight:600,padding:"4px 2px 6px"}}>Demain matin</div>}
+                  <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:12,marginBottom:8,background:isGood?OR+"12":SURF,border:"1px solid "+(isGood?OR+"44":BORD)}}>
+                    <span style={{fontSize:13,fontWeight:700,color:isGood?OR:MUT,width:34,flexShrink:0}}>{String(h.h).padStart(2,"0")}h</span>
+                    <span style={{fontSize:20,flexShrink:0}}>{wIcon(h.code)}</span>
+                    <span style={{fontSize:15,fontWeight:700,color:TXT,width:36,flexShrink:0}}>{h.temp}°</span>
+                    <div style={{flex:1,display:"flex",gap:8,flexWrap:"wrap"}}>
+                      {h.rain>0&&<span style={{fontSize:11,color:BL}}>💧{h.rain}%</span>}
+                      {h.wind>10&&<span style={{fontSize:11,color:MUT}}>💨{h.wind}km/h</span>}
+                    </div>
+                    {isGood&&<span style={{fontSize:10,fontWeight:700,color:OR,background:OR+"18",padding:"3px 8px",borderRadius:6,flexShrink:0}}>Idéal</span>}
+                  </div>
+                </div>
+              );})}
+            </div>
+          </div>
+        </div>,
         document.body
       );
     })()}
