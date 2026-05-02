@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { stravaAuthUrl } from "../utils/strava.js";
 import { fmtDate, fmtPaceSec, fmtDuration } from "../utils/date.js";
@@ -254,10 +253,10 @@ export function SuiviScreen(p){
     </div>
     {showMapModal&&lastTracked&&<MapModal track={lastTracked[1].track} onClose={function(){setShowMapModal(false);}}/>}
     {showGpxUpgrade&&<UpgradeModal feature="Import GPX" minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowGpxUpgrade(false);}} onUpgrade={function(){setShowGpxUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {showValModal&&createPortal(
-      <div style={{position:"fixed",inset:0,zIndex:500,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(){setShowValModal(false);}}>
+    {showValModal&&(
+      <div style={{position:"fixed",top:0,left:0,right:0,height:window.innerHeight+"px",zIndex:500,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(){setShowValModal(false);}}>
         <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.55)"}}/>
-        <div style={{position:"relative",width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:"85vh",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{position:"relative",width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:Math.round(window.innerHeight*0.85)+"px",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{padding:"20px 20px 0",flexShrink:0}}>
             <div style={{width:36,height:4,background:"#444",borderRadius:2,margin:"0 auto 16px"}}/>
             <div style={{fontSize:15,fontWeight:700,color:"#f0f0f0",marginBottom:4}}>Valider ma séance</div>
@@ -301,8 +300,7 @@ export function SuiviScreen(p){
             <button onClick={saveVal} style={{flex:2,padding:"13px",borderRadius:12,background:OR,border:"none",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Enregistrer ✓</button>
           </div>
         </div>
-      </div>,
-      document.body
+      </div>
     )}
 </>
   );
