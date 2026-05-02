@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { stravaAuthUrl } from "../utils/strava.js";
 import { fmtDate, fmtPaceSec, fmtDuration } from "../utils/date.js";
@@ -18,6 +19,8 @@ export function SuiviScreen(p){
   var [showMapModal,setShowMapModal]=useState(false);
   var [showValModal,setShowValModal]=useState(false);
   var [valForm,setValForm]=useState({km:"",hours:"",min:"",rpe:5});
+  var [saving,setSaving]=useState(false);
+  var savedScroll=useRef(0);
   var todayKey=today.toDateString();
   var todayDone=!!(entries[todayKey]&&entries[todayKey].done);
 
@@ -44,9 +47,20 @@ export function SuiviScreen(p){
   }
 
   function openValModal(){
+    var el=document.getElementById("main-scroll");
+    savedScroll.current=el?el.scrollTop:0;
     var defaultKm=adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"";
     setValForm({km:defaultKm,hours:"",min:"",rpe:5});
     setShowValModal(true);
+  }
+
+  function closeValModal(){
+    if(document.activeElement)document.activeElement.blur();
+    setShowValModal(false);
+    requestAnimationFrame(function(){
+      var el=document.getElementById("main-scroll");
+      if(el)el.scrollTop=savedScroll.current;
+    });
   }
 
   function saveVal(){
@@ -55,7 +69,14 @@ export function SuiviScreen(p){
     var prev=entries[todayKey]||{};
     p.onSetEntries&&p.onSetEntries(function(e){return Object.assign({},e,{[todayKey]:Object.assign({},prev,{done:true,km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe})});});
     p.onAddSession&&p.onAddSession(km,todaySess||null,{km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe});
-    setShowValModal(false);
+    setSaving(true);
+    if(document.activeElement)document.activeElement.blur();
+    setTimeout(function(){
+      setSaving(false);
+      setShowValModal(false);
+      var el=document.getElementById("main-scroll");
+      if(el)el.scrollTop=savedScroll.current;
+    },320);
   }
 
   function saveTrack(res){
@@ -253,9 +274,9 @@ export function SuiviScreen(p){
     </div>
     {showMapModal&&lastTracked&&<MapModal track={lastTracked[1].track} onClose={function(){setShowMapModal(false);}}/>}
     {showGpxUpgrade&&<UpgradeModal feature="Import GPX" minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowGpxUpgrade(false);}} onUpgrade={function(){setShowGpxUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {showValModal&&(
-      <div style={{position:"fixed",top:0,left:0,right:0,height:window.innerHeight+"px",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)"}} onClick={function(){setShowValModal(false);}}>
-        <div style={{width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:Math.round(window.innerHeight*0.85)+"px",overflow:"hidden",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
+    {showValModal&&createPortal(
+      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)"}} onClick={closeValModal}>
+        <div style={{width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{padding:"20px 20px 0",flexShrink:0}}>
             <div style={{width:36,height:4,background:"#444",borderRadius:2,margin:"0 auto 16px"}}/>
             <div style={{fontSize:15,fontWeight:700,color:"#f0f0f0",marginBottom:4}}>Valider ma séance</div>
@@ -295,12 +316,12 @@ export function SuiviScreen(p){
             </div>
           </div>
           <div style={{display:"flex",gap:10,padding:"12px 20px",paddingBottom:"calc(16px + env(safe-area-inset-bottom, 0px))",borderTop:"1px solid #333",flexShrink:0}}>
-            <button onClick={function(){setShowValModal(false);}} style={{flex:1,padding:"13px",borderRadius:12,background:"#252525",border:"1px solid #333",color:"#aaa",fontSize:14,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Annuler</button>
-            <button onClick={saveVal} style={{flex:2,padding:"13px",borderRadius:12,background:OR,border:"none",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Enregistrer ✓</button>
+            <button onClick={closeValModal} style={{flex:1,padding:"13px",borderRadius:12,background:"#252525",border:"1px solid #333",color:"#aaa",fontSize:14,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Annuler</button>
+            <button onClick={saveVal} disabled={saving} style={{flex:2,padding:"13px",borderRadius:12,background:saving?"#555":OR,border:"none",color:"#fff",fontSize:14,fontWeight:700,cursor:saving?"default":"pointer",fontFamily:"inherit"}}>{saving?"Enregistrement…":"Enregistrer ✓"}</button>
           </div>
         </div>
       </div>
-    )}
+    ,document.getElementById("modal-root")||document.body)}
 </>
   );
 }

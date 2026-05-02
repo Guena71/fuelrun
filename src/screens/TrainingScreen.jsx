@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { weeksUntil, fmtDate, fmtS } from "../utils/date.js";
 import { buildPlan, getPlanWeeks, getCourseReadiness } from "../utils/plan.js";
@@ -32,8 +33,12 @@ export function TrainingScreen(p){
   var [validateSess,setValidateSess]=useState(null);
   var [validateIsBoss,setValidateIsBoss]=useState(false);
   var [valForm,setValForm]=useState({km:"",min:"",rpe:5});
+  var [saving,setSaving]=useState(false);
+  var savedScroll=useRef(0);
   useEffect(function(){
     if(validateSess){
+      var el=document.getElementById("main-scroll");
+      savedScroll.current=el?el.scrollTop:0;
       var km=validateSess.km||0;
       var wpct2=null;
       if(p.wellbeing&&validateSess.date&&validateSess.date.toDateString()===new Date().toDateString()){
@@ -44,8 +49,19 @@ export function TrainingScreen(p){
         km=Math.max(2,Math.round((validateSess.km||0)*af));
       }
       setValForm({km:String(km),min:"",rpe:5});
-    }else{setValForm({km:"",min:"",rpe:5});setValidateIsBoss(false);}
+    }else{
+      setValForm({km:"",min:"",rpe:5});
+      setValidateIsBoss(false);
+    }
   },[validateSess]);
+  function closeValidateModal(){
+    if(document.activeElement)document.activeElement.blur();
+    setValidateSess(null);
+    requestAnimationFrame(function(){
+      var el=document.getElementById("main-scroll");
+      if(el)el.scrollTop=savedScroll.current;
+    });
+  }
   function saveValidation(){
     if(!validateSess||!validateSess.date)return;
     var km=parseFloat(valForm.km)||validateSess.km;
@@ -54,7 +70,14 @@ export function TrainingScreen(p){
     p.onSetEntries&&p.onSetEntries(function(prev){return Object.assign({},prev,{[dateKey]:Object.assign({},prev[dateKey]||{},{done:true,km:String(km),min:min?String(min):undefined,rpe:valForm.rpe})});});
     p.onAddSession&&p.onAddSession(km,validateSess,{km:String(km),min:min?String(min):undefined,rpe:valForm.rpe});
     if(validateIsBoss&&p.onBossKill)p.onBossKill();
-    setValidateSess(null);
+    setSaving(true);
+    if(document.activeElement)document.activeElement.blur();
+    setTimeout(function(){
+      setSaving(false);
+      setValidateSess(null);
+      var el=document.getElementById("main-scroll");
+      if(el)el.scrollTop=savedScroll.current;
+    },320);
   }
   var scrollRef=useRef(null);
   var races=useRaces();
@@ -382,9 +405,9 @@ export function TrainingScreen(p){
     {showStrategy&&<RaceStrategyModal race={p.race} onClose={function(){setShowStrategy(false);}}/>}
     {showStrategyUpgrade&&<UpgradeModal feature="Stratégie de course · Temps de passage" minPlanLabel="Pro" minPlanColor={OR} onClose={function(){setShowStrategyUpgrade(false);}} onUpgrade={function(){setShowStrategyUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {showPlanUpgrade&&<UpgradeModal feature={"Plan complet · "+planWeeks.length+" semaines"} minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowPlanUpgrade(false);}} onUpgrade={function(){setShowPlanUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {validateSess&&(
-      <div style={{position:"fixed",top:0,left:0,right:0,height:window.innerHeight+"px",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)"}} onClick={function(e){if(e.target===e.currentTarget)setValidateSess(null);}}>
-        <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:Math.round(window.innerHeight*0.85)+"px",overflow:"hidden",display:"flex",flexDirection:"column"}}>
+    {validateSess&&createPortal(
+      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)"}} onClick={function(e){if(e.target===e.currentTarget)closeValidateModal();}}>
+        <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
           <div style={{padding:"20px 24px 0",flexShrink:0}}>
             <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
             <div style={{fontSize:16,fontWeight:700,color:TXT,marginBottom:4}}>Valider la séance</div>
@@ -422,12 +445,12 @@ export function TrainingScreen(p){
             </div>
           </div>
           <div style={{display:"flex",gap:10,padding:"12px 24px",paddingBottom:"calc(16px + env(safe-area-inset-bottom, 0px))",borderTop:"1px solid "+BORD,flexShrink:0}}>
-            <Btn label="Annuler" onClick={function(){setValidateSess(null);}} variant="ghost" style={{flex:1}}/>
-            <Btn label="Enregistrer" onClick={saveValidation} style={{flex:2}}/>
+            <Btn label="Annuler" onClick={closeValidateModal} variant="ghost" style={{flex:1}}/>
+            <Btn label={saving?"Enregistrement…":"Enregistrer"} onClick={saveValidation} disabled={saving} style={{flex:2,opacity:saving?0.6:1}}/>
           </div>
         </div>
       </div>
-    )}
+    ,document.getElementById("modal-root")||document.body)}
 </>
   );
 }

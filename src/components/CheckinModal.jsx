@@ -14,7 +14,7 @@ export function CheckinModal(p){
   function answer(v){var na=Object.assign({},answers,{[q.id]:v});setAnswers(na);if(step<WB_QS.length-1)setStep(function(s){return s+1;});else p.onDone(na);}
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:200,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)p.onClose();}}>
-      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"24px 24px 36px",animation:"slideUp .3s ease"}}>
+      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"24px 24px 36px"}}>
         <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 24px"}}/>
         <div style={{display:"flex",gap:4,marginBottom:24}}>{WB_QS.map(function(_,i){return <div key={i} style={{flex:1,height:3,borderRadius:2,background:i<=step?OR:SURF2}}/>;}) }</div>
         <div style={{textAlign:"center",marginBottom:24}}>

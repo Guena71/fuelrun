@@ -5,7 +5,7 @@ export function WeeklyContractModal({onCommit,onClose}){
   var [target,setTarget]=useState(3);
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.8)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)onClose();}}>
-      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"28px 24px 40px",animation:"slideUp .3s ease"}}>
+      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"28px 24px 40px"}}>
         <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 20px"}}/>
         <div style={{fontSize:22,fontWeight:800,color:TXT,marginBottom:6}}>🤝 Contrat de la semaine</div>
         <div style={{fontSize:13,color:SUB,lineHeight:1.6,marginBottom:24}}>

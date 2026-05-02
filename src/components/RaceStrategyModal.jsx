@@ -16,7 +16,7 @@ export function RaceStrategyModal(p){
   }
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)p.onClose();}}>
-      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,animation:"slideUp .3s ease",maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
+      <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
 
         {/* Header fixe */}
         <div style={{padding:"20px 20px 0",flexShrink:0}}>

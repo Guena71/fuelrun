@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { SURF, SURF2, BORD, TXT, MUT, OR, GR, BL, RE } from "../data/constants.js";
 import { MONTHS_F, WDAYS } from "../data/constants.js";
@@ -19,6 +20,8 @@ export function JournalScreen(p){
   var [form,setForm]=useState({done:false,km:"",hours:"",min:"",feel:null,note:""});
   var [showGps,setShowGps]=useState(false);
   var [showGpxUpgradeJ,setShowGpxUpgradeJ]=useState(false);
+  var [saving,setSaving]=useState(false);
+  var savedScroll=useRef(0);
   var y=month.getFullYear();var mo=month.getMonth();
   var dc=new Date(y,mo+1,0).getDate();
   var fd=(function(){var d=new Date(y,mo,1).getDay();return d===0?6:d-1;})();
@@ -28,9 +31,21 @@ export function JournalScreen(p){
   function hasSess(d){for(var wi=0;wi<planWeeks.length;wi++){for(var si=0;si<planWeeks[wi].sessions.length;si++){var s=planWeeks[wi].sessions[si];if(s.date&&s.date.toDateString()===d.toDateString()&&s.type!=="race")return true;}}return false;}
   var doneE=Object.entries(entries).filter(function(e){return e[1].done;});
   var totalKm=doneE.reduce(function(s,e){return s+(parseFloat(e[1].km)||0);},0);
-  function openDay(d,defaultKm){var k=d.toDateString();var e=entries[k]||{};var totalMin=parseInt(e.min)||0;var eHours=totalMin>=60?String(Math.floor(totalMin/60)):"";var eMin=totalMin>0?String(totalMin%60):"";setSel({date:d,key:k});setForm({done:!!e.done,km:e.km||(defaultKm!=null?String(defaultKm):""),hours:eHours,min:eMin,feel:e.feel!=null?e.feel:null,rpe:e.rpe||5,note:e.note||"",track:e.track||null});}
+  function openDay(d,defaultKm){var k=d.toDateString();var e=entries[k]||{};var totalMin=parseInt(e.min)||0;var eHours=totalMin>=60?String(Math.floor(totalMin/60)):"";var eMin=totalMin>0?String(totalMin%60):"";var el=document.getElementById("main-scroll");savedScroll.current=el?el.scrollTop:0;setSel({date:d,key:k});setForm({done:!!e.done,km:e.km||(defaultKm!=null?String(defaultKm):""),hours:eHours,min:eMin,feel:e.feel!=null?e.feel:null,rpe:e.rpe||5,note:e.note||"",track:e.track||null});}
   useEffect(function(){if(p.preselect){openDay(p.preselect.date,p.preselect.km);p.onClearPreselect&&p.onClearPreselect();}},[]);
-  function save(){var was=!entries[sel.key]||!entries[sel.key].done;var totalMin=(parseInt(form.hours)||0)*60+(parseInt(form.min)||0);var toSave=Object.assign({},form,{min:totalMin>0?String(totalMin):"",hours:undefined});setEntries(function(prev){return Object.assign({},prev,{[sel.key]:toSave});});if(form.done&&was&&p.onAddSession)p.onAddSession(parseFloat(form.km)||5);setSel(null);}
+  function save(){
+    var was=!entries[sel.key]||!entries[sel.key].done;
+    var totalMin=(parseInt(form.hours)||0)*60+(parseInt(form.min)||0);
+    var toSave=Object.assign({},form,{min:totalMin>0?String(totalMin):"",hours:undefined});
+    setEntries(function(prev){return Object.assign({},prev,{[sel.key]:toSave});});
+    if(form.done&&was&&p.onAddSession)p.onAddSession(parseFloat(form.km)||5);
+    setSaving(true);
+    if(document.activeElement)document.activeElement.blur();
+    setTimeout(function(){
+      setSaving(false);setSel(null);
+      requestAnimationFrame(function(){var el=document.getElementById("main-scroll");if(el)el.scrollTop=savedScroll.current;});
+    },500);
+  }
   var feels=["😤","😓","😐","🙂","💪"];
   return(
     <><div><LogoBar/>
@@ -60,9 +75,9 @@ export function JournalScreen(p){
             })}
           </div>
         </Card>
-        {sel?(
-          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:200,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)setSel(null);}}>
-            <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"24px 24px 36px",animation:"slideUp .3s ease",maxHeight:"85vh",overflowY:"auto"}}>
+        {sel?createPortal(
+          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)setSel(null);}}>
+            <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,padding:"24px 24px 36px",maxHeight:"85vh",overflowY:"auto"}}>
               <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
                 <div style={{fontSize:18,fontWeight:700,color:TXT}}>{fmtDate(sel.date)}</div>
@@ -139,11 +154,11 @@ export function JournalScreen(p){
               </div>
               <div style={{display:"flex",gap:10}}>
                 <Btn label="Annuler" onClick={function(){setSel(null);}} variant="ghost" style={{flex:1}}/>
-                <Btn label="Enregistrer" onClick={save} style={{flex:2}}/>
+                <Btn label={saving?"Enregistrement…":"Enregistrer"} onClick={save} disabled={saving} style={{flex:2,opacity:saving?0.6:1}}/>
               </div>
             </div>
           </div>
-        ):null}
+        ,document.getElementById("modal-root")||document.body):null}
       </div>
     </div>
     {showGps&&<GpsTrackerModal onClose={function(){setShowGps(false);}} onSave={function(res){setForm(function(f){return Object.assign({},f,{track:res.track,km:res.km,min:res.min,sec:res.sec||"",done:true});});setShowGps(false);}}/>}
