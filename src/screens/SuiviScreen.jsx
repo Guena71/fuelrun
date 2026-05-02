@@ -275,7 +275,7 @@ export function SuiviScreen(p){
     {showMapModal&&lastTracked&&<MapModal track={lastTracked[1].track} onClose={function(){setShowMapModal(false);}}/>}
     {showGpxUpgrade&&<UpgradeModal feature="Import GPX" minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowGpxUpgrade(false);}} onUpgrade={function(){setShowGpxUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {showValModal&&createPortal(
-      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)"}} onClick={closeValModal}>
+      <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.6)",pointerEvents:"auto"}} onClick={closeValModal}>
         <div style={{width:"100%",maxWidth:430,background:"#1a1a1a",borderRadius:"20px 20px 0 0",maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{padding:"20px 20px 0",flexShrink:0}}>
             <div style={{width:36,height:4,background:"#444",borderRadius:2,margin:"0 auto 16px"}}/>

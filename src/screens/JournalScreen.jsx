@@ -82,7 +82,7 @@ export function JournalScreen(p){
           </div>
         </Card>
         {sel?createPortal(
-          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",opacity:closing?0:1,transition:closing?"opacity 0.2s ease":"none",pointerEvents:closing?"none":"auto"}} onClick={function(e){if(e.target===e.currentTarget)closeModal();}}>
+          <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"flex-end",justifyContent:"center",opacity:closing?0:1,transition:closing?"opacity 0.2s ease":"none",pointerEvents:closing?"none":"auto"}} onClick={function(e){if(e.target===e.currentTarget)closeModal();}}>
             <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
               <div style={{overflowY:"auto",flex:1,minHeight:0,padding:"24px 24px 0"}}>
                 <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
