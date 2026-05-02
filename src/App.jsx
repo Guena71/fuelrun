@@ -25,6 +25,7 @@ import { JournalScreen } from "./screens/JournalScreen.jsx";
 import { SuiviScreen } from "./screens/SuiviScreen.jsx";
 import { CoachScreen } from "./screens/CoachScreen.jsx";
 import { ProfileScreen } from "./screens/ProfileScreen.jsx";
+import { PrivacyScreen } from "./screens/PrivacyScreen.jsx";
 
 var NAV=[
   {path:"/home",     label:"Accueil", icon:function(c){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 11L12 3l9 8v9a1 1 0 01-1 1h-5v-5h-6v5H4a1 1 0 01-1-1v-9z" stroke={c} strokeWidth="1.8" strokeLinejoin="round"/></svg>;}},
@@ -450,6 +451,9 @@ export default function App(){
       showToast("Notifications désactivées","ok");
     }catch(e){showToast("Erreur : "+e.message,"err");}
   }
+
+  // ── Pages publiques (sans auth) ──
+  if(location.pathname==="/privacy")return <PrivacyScreen/>;
 
   // ── Loading ──
   if(authState==="loading")return(

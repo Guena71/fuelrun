@@ -4,6 +4,7 @@
   "alias": ["fuelrun-9ibg.vercel.app", "fuelrun.vercel.app"],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/.well-known/(.*)", "destination": "/.well-known/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "crons": [
