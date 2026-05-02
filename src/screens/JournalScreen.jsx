@@ -17,6 +17,7 @@ export function JournalScreen(p){
   var entries=p.entries||{};
   function setEntries(fn){p.onSetEntries&&p.onSetEntries(fn);}
   var [sel,setSel]=useState(null);
+  var [closing,setClosing]=useState(false);
   var [form,setForm]=useState({done:false,km:"",hours:"",min:"",feel:null,note:""});
   var [showGps,setShowGps]=useState(false);
   var [showGpxUpgradeJ,setShowGpxUpgradeJ]=useState(false);
@@ -33,6 +34,14 @@ export function JournalScreen(p){
   var totalKm=doneE.reduce(function(s,e){return s+(parseFloat(e[1].km)||0);},0);
   function openDay(d,defaultKm){var k=d.toDateString();var e=entries[k]||{};var totalMin=parseInt(e.min)||0;var eHours=totalMin>=60?String(Math.floor(totalMin/60)):"";var eMin=totalMin>0?String(totalMin%60):"";var el=document.getElementById("main-scroll");savedScroll.current=el?el.scrollTop:0;setSel({date:d,key:k});setForm({done:!!e.done,km:e.km||(defaultKm!=null?String(defaultKm):""),hours:eHours,min:eMin,feel:e.feel!=null?e.feel:null,rpe:e.rpe||5,note:e.note||"",track:e.track||null});}
   useEffect(function(){if(p.preselect){openDay(p.preselect.date,p.preselect.km);p.onClearPreselect&&p.onClearPreselect();}},[]);
+  function closeModal(){
+    if(document.activeElement)document.activeElement.blur();
+    setClosing(true);
+    setTimeout(function(){
+      setClosing(false);setSel(null);
+      requestAnimationFrame(function(){var el=document.getElementById("main-scroll");if(el)el.scrollTop=savedScroll.current;});
+    },220);
+  }
   function save(){
     var was=!entries[sel.key]||!entries[sel.key].done;
     var totalMin=(parseInt(form.hours)||0)*60+(parseInt(form.min)||0);
@@ -41,10 +50,7 @@ export function JournalScreen(p){
     if(form.done&&was&&p.onAddSession)p.onAddSession(parseFloat(form.km)||5);
     setSaving(true);
     if(document.activeElement)document.activeElement.blur();
-    setTimeout(function(){
-      setSaving(false);setSel(null);
-      requestAnimationFrame(function(){var el=document.getElementById("main-scroll");if(el)el.scrollTop=savedScroll.current;});
-    },500);
+    setTimeout(function(){setSaving(false);closeModal();},350);
   }
   var feels=["😤","😓","😐","🙂","💪"];
   return(
@@ -76,13 +82,13 @@ export function JournalScreen(p){
           </div>
         </Card>
         {sel?createPortal(
-          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={function(e){if(e.target===e.currentTarget)setSel(null);}}>
+          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",opacity:closing?0:1,transition:closing?"opacity 0.2s ease":"none",pointerEvents:closing?"none":"auto"}} onClick={function(e){if(e.target===e.currentTarget)closeModal();}}>
             <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
               <div style={{overflowY:"auto",flex:1,minHeight:0,padding:"24px 24px 0"}}>
                 <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
                   <div style={{fontSize:18,fontWeight:700,color:TXT}}>{fmtDate(sel.date)}</div>
-                  <button onClick={function(){setSel(null);}} style={{width:32,height:32,borderRadius:9,background:SURF2,border:"1px solid "+BORD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:16,color:MUT,flexShrink:0}}>✕</button>
+                  <button onClick={closeModal} style={{width:32,height:32,borderRadius:9,background:SURF2,border:"1px solid "+BORD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:16,color:MUT,flexShrink:0}}>✕</button>
                 </div>
                 <div onClick={function(){setForm(function(f){return Object.assign({},f,{done:!f.done});});}} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"18px 16px",borderRadius:14,border:"2px solid "+(form.done?OR:BORD),background:form.done?"linear-gradient(135deg,"+OR+"22,"+OR+"08)":SURF2,cursor:"pointer",marginBottom:16,transition:"all .2s"}}>
                   <div>
@@ -155,7 +161,7 @@ export function JournalScreen(p){
                 </div>
               </div>
               <div style={{display:"flex",gap:10,padding:"12px 24px",paddingBottom:"calc(20px + env(safe-area-inset-bottom, 0px))",borderTop:"1px solid "+BORD,flexShrink:0}}>
-                <Btn label="Annuler" onClick={function(){setSel(null);}} variant="ghost" style={{flex:1}}/>
+                <Btn label="Annuler" onClick={closeModal} variant="ghost" style={{flex:1}}/>
                 <Btn label={saving?"Enregistrement…":"Enregistrer"} onClick={save} disabled={saving} style={{flex:2,opacity:saving?0.6:1}}/>
               </div>
             </div>
