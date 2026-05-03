@@ -614,7 +614,7 @@ export default function App(){
             <Route path="*" element={<Navigate to="/home" replace/>}/>
           </Routes>
         </div>
-        <div id="modal-root" style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,pointerEvents:"none"}}/>
+        <div id="modal-root"/>
 
         {/* ── Bottom nav bar ── */}
         {NAV.some(function(n){return n.path===curPath;})&&(

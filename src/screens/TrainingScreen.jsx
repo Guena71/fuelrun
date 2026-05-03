@@ -406,7 +406,7 @@ export function TrainingScreen(p){
     {showStrategyUpgrade&&<UpgradeModal feature="Stratégie de course · Temps de passage" minPlanLabel="Pro" minPlanColor={OR} onClose={function(){setShowStrategyUpgrade(false);}} onUpgrade={function(){setShowStrategyUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {showPlanUpgrade&&<UpgradeModal feature={"Plan complet · "+planWeeks.length+" semaines"} minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowPlanUpgrade(false);}} onUpgrade={function(){setShowPlanUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {validateSess&&createPortal(
-      <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)",pointerEvents:"auto"}} onClick={function(e){if(e.target===e.currentTarget)closeValidateModal();}}>
+      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)"}} onClick={function(e){if(e.target===e.currentTarget)closeValidateModal();}}>
         <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
           <div style={{padding:"20px 24px 0",flexShrink:0}}>
             <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
