@@ -1,7 +1,11 @@
 // Cron hebdomadaire — lundi 9h heure de Paris (7h UTC)
-// Envoie : résumé de la semaine + encouragements
+// 1) Envoie résumé hebdo à chaque utilisateur actif
+// 2) Scrape le calendrier FFA et met à jour Firestore races_auto (incrémental)
 import { sendEmail, templates } from "./_email.js";
 import { getAdminToken, listUsers, parseUser } from "./_firestore.js";
+import { scrapeAndStoreFFA } from "./_scrape-ffa.js";
+
+export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
   if (req.headers.authorization !== "Bearer " + process.env.CRON_SECRET) {
@@ -17,7 +21,6 @@ export default async function handler(req, res) {
   await Promise.allSettled(docs.map(async (doc) => {
     const user = parseUser(doc);
     if (!user.email) { results.skipped++; return; }
-    // Ne pas relancer les utilisateurs sans aucune activité (compte créé mais jamais utilisé)
     if (!user.statsSessions && !user.statsKm) { results.skipped++; return; }
     try {
       await sendEmail({
@@ -27,10 +30,19 @@ export default async function handler(req, res) {
       });
       results.sent++;
     } catch (e) {
-      console.error("cron-weekly error", user.email, e.message);
+      console.error("cron-weekly email error", user.email, e.message);
       results.errors++;
     }
   }));
 
-  res.status(200).json(results);
+  // Scrape FFA — best-effort, ne doit pas faire échouer le cron si ça plante
+  let scrape = null;
+  try {
+    scrape = await scrapeAndStoreFFA(adminToken);
+  } catch (e) {
+    console.error("cron-weekly FFA scrape error", e.message);
+    scrape = { error: e.message };
+  }
+
+  res.status(200).json({ ...results, scrape });
 }
