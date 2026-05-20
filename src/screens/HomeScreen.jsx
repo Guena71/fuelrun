@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { BG, SURF, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
+import { BG, SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { TYPE_COLORS } from "../data/training.js";
 import { weeksUntil, fmtS, durStr } from "../utils/date.js";
 import { buildPlan, getPlanWeeks } from "../utils/plan.js";
@@ -19,6 +19,7 @@ export function HomeScreen(p){
   var [hourly,setHourly]=useState(null);
   var [showWeather,setShowWeather]=useState(false);
   var [raceDayExpanded,setRaceDayExpanded]=useState(false);
+  var [showProMetrics,setShowProMetrics]=useState(false);
   var gam=p.gamification||{xp:0,badges:[],contractsKept:0,bossKills:0};
   var level=xpToLevel(gam.xp||0);
   var weekKey=getWeeklyContractKey();
@@ -60,7 +61,29 @@ export function HomeScreen(p){
   var curWeek=null;
   for(var ci=0;ci<planWeeks.length;ci++){if(planWeeks[ci].isCurrent){curWeek=planWeeks[ci];break;}}
   if(!curWeek){for(var ci2=0;ci2<planWeeks.length;ci2++){if(!planWeeks[ci2].isPast){curWeek=planWeeks[ci2];break;}}}
-  var nextSess=curWeek&&curWeek.sessions&&curWeek.sessions.length>0?curWeek.sessions.find(function(s){return s.type!=="rest";})||null:null;
+  // Prochaine séance = première séance >= aujourd'hui (skip les séances passées non validées).
+  // Renforcement (étalé sur la semaine) compte même si son day fictif est avant aujourd'hui.
+  var _today2=new Date();_today2.setHours(0,0,0,0);
+  function _findUpcomingSess(week){
+    if(!week||!week.sessions)return null;
+    return week.sessions.find(function(s){
+      if(s.type==="rest")return false;
+      if(s.type==="strength")return true; // renforcement validable n'importe quel jour de la semaine
+      if(!s.date)return false;
+      var sd=new Date(s.date);sd.setHours(0,0,0,0);
+      return sd>=_today2;
+    })||null;
+  }
+  var nextSess=_findUpcomingSess(curWeek);
+  // Pas de séance future dans la semaine en cours → chercher dans les semaines suivantes
+  if(!nextSess){
+    for(var wn=0;wn<planWeeks.length;wn++){
+      if(planWeeks[wn].isPast)continue;
+      if(curWeek&&planWeeks[wn]===curWeek)continue;
+      var s=_findUpcomingSess(planWeeks[wn]);
+      if(s){nextSess=s;break;}
+    }
+  }
   var sessType=nextSess?nextSess.type:"easy";
   var sessCol=TYPE_COLORS[sessType]||OR;
 
@@ -122,7 +145,7 @@ export function HomeScreen(p){
     var ratio=target>0?avgKm/target:0;
     if(ratio>1.15&&avgRpe>=7.5)return{label:"Surcharge",color:RE,dot:"🔴",detail:"Volume élevé + effort intense — récupération nécessaire"};
     if(ratio>=0.8&&avgRpe<=7)return{label:"En forme",color:GR,dot:"🟢",detail:"Volume et effort bien équilibrés"};
-    if(ratio<0.5)return{label:"Repos",color:BL,dot:"🔵",detail:"Volume faible ces dernières semaines"};
+    if(ratio<0.5)return{label:"Activité légère",color:BL,dot:"🔵",detail:"En dessous de ton objectif hebdo — reprends progressivement"};
     return{label:"Surveille-toi",color:YE,dot:"🟡",detail:"Signes de fatigue possibles"};
   },[p.entries,p.profile]);
 
@@ -176,153 +199,6 @@ export function HomeScreen(p){
 
       <div style={{padding:"16px 16px 0"}}>
 
-        {/* ── État de forme (unifié check-in + données) ── */}
-        {(function(){
-          var hasCheckin=p.wellbeing&&wpct!==null;
-          var fs=null;
-          if(fatigueScore&&planLevel(p.profile)>=1){
-            fs=Object.assign({},fatigueScore);
-            if(hasCheckin){
-              if(wpct<=0.4&&fs.label==="En forme")
-                fs={label:"Surcharge",color:RE,dot:"🔴",detail:"Volume soutenu + fatigue déclarée"};
-              else if(wpct<=0.6&&fs.label==="En forme")
-                fs={label:"Surveille-toi",color:YE,dot:"🟡",detail:"Bon volume mais fatigue signalée"};
-              else if(wpct>0.8&&fs.label==="Repos")
-                fs=Object.assign({},fs,{detail:"Volume faible · tu te sens bien, augmente progressivement"});
-            }
-          } else if(hasCheckin){
-            fs={label:wba.text,color:wba.color,dot:wba.icon,detail:wba.sub};
-          }
-          var sources=[];
-          if(fatigueScore&&planLevel(p.profile)>=1)sources.push("3 sem.");
-          if(hasCheckin)sources.push("bilan");
-          var moodBadge=hasCheckin?(wpct>0.8?"💪 Super":wpct>0.6?"✅ Bien":wpct>0.4?"😓 Fatigué":"🛌 Épuisé"):null;
-          return(
-            <div onClick={!hasCheckin?p.onCheckin:null} style={{borderRadius:14,background:fs?fs.color+"12":SURF,border:"1px solid "+(fs?fs.color+"33":OR+"33"),marginBottom:12,overflow:"hidden",cursor:!hasCheckin?"pointer":"default"}}>
-              <div style={{padding:"12px 16px",display:"flex",alignItems:"center",gap:12}}>
-                <span style={{fontSize:22,flexShrink:0}}>{fs?fs.dot:"🌡️"}</span>
-                <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:10,color:MUT,fontWeight:600,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>
-                    État de forme{sources.length?" · "+sources.join(" + "):""}
-                  </div>
-                  {fs?(
-                    <><div style={{fontSize:13,fontWeight:700,color:fs.color}}>{fs.label}</div>
-                    <div style={{fontSize:11,color:SUB,marginTop:2}}>{fs.detail}</div></>
-                  ):(
-                    <><div style={{fontSize:13,fontWeight:600,color:TXT}}>Comment tu te sens aujourd'hui ?</div>
-                    <div style={{fontSize:11,color:MUT,marginTop:1}}>Bilan rapide · 30 sec</div></>
-                  )}
-                </div>
-                {hasCheckin&&moodBadge&&<div style={{fontSize:10,color:fs.color,fontWeight:700,background:fs.color+"18",padding:"3px 8px",borderRadius:6,flexShrink:0,whiteSpace:"nowrap"}}>{moodBadge}</div>}
-                {!hasCheckin&&fs&&<button onClick={function(e){e.stopPropagation();p.onCheckin();}} style={{flexShrink:0,padding:"5px 10px",borderRadius:20,background:fs.color+"18",border:"1px solid "+fs.color+"44",color:fs.color,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Mon bilan ›</button>}
-                {!hasCheckin&&!fs&&<span style={{color:OR,fontSize:16,flexShrink:0}}>›</span>}
-              </div>
-            </div>
-          );
-        })()}
-
-        {(!p.profile.age||!p.profile.weight||!p.profile.height)&&(
-          <div onClick={function(){p.onGoToProfile&&p.onGoToProfile();}} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",borderRadius:14,background:OR+"10",border:"1px solid "+OR+"33",marginBottom:12,cursor:"pointer"}}>
-            <span style={{fontSize:22,flexShrink:0}}>👤</span>
-            <div style={{flex:1}}>
-              <div style={{fontSize:13,fontWeight:600,color:TXT}}>Complète ton profil</div>
-              <div style={{fontSize:11,color:MUT,marginTop:1}}>Âge, poids, taille — pour des plans plus précis</div>
-            </div>
-            <span style={{color:OR,fontSize:16}}>›</span>
-          </div>
-        )}
-
-        {/* ── Conseil du jour (Essentiel+) ─────────── */}
-        {p.dailyTip&&planLevel(p.profile)>=1&&(
-          <div style={{display:"flex",alignItems:"flex-start",gap:10,padding:"11px 14px",borderRadius:12,background:BL+"0e",border:"1px solid "+BL+"30",marginBottom:12}}>
-            <span style={{fontSize:18,flexShrink:0}}>💡</span>
-            <div style={{flex:1}}>
-              <div style={{fontSize:10,color:BL,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>Conseil du jour</div>
-              <div style={{fontSize:13,color:TXT,lineHeight:1.5}}>{p.dailyTip}</div>
-            </div>
-            <button onClick={p.onDismissDailyTip} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
-          </div>
-        )}
-
-        {/* ── Charge d'entraînement (Pro) ──────────── */}
-        {adaptive&&(adaptive.CTL>2||adaptive.execRate!==null)&&(function(){
-          var tsb=adaptive.TSB;
-          var tsbColor=tsb>5?GR:tsb>-10?OR:RE;
-          var tsbLabel=tsb>15?"Super fraîcheur":tsb>5?"Bien reposé":tsb>-10?"En forme":tsb>-20?"Fatigué":"Très chargé";
-          var factorPct=Math.abs(Math.round((1-adaptive.factor)*100));
-          var factorDown=adaptive.factor<0.93;
-          var factorUp=adaptive.factor>1.07;
-          return(
-            <div style={{borderRadius:14,background:SURF,border:"1px solid "+BORD,marginBottom:12,overflow:"hidden"}}>
-              <div style={{padding:"11px 16px 10px"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-                  <div style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8}}>Charge d'entraînement</div>
-                  <span style={{fontSize:9,fontWeight:700,color:OR,background:OR+"18",padding:"2px 7px",borderRadius:5}}>Pro</span>
-                </div>
-                <div style={{display:"flex",gap:0}}>
-                  {adaptive.CTL>0&&<div style={{flex:1,textAlign:"center",paddingRight:8,borderRight:"1px solid "+BORD}}>
-                    <div style={{fontSize:18,fontWeight:800,color:GR}}>{adaptive.CTL}</div>
-                    <div style={{fontSize:9,color:MUT,marginTop:2}}>Forme de base</div>
-                  </div>}
-                  {adaptive.ATL>0&&<div style={{flex:1,textAlign:"center",padding:"0 8px",borderRight:"1px solid "+BORD}}>
-                    <div style={{fontSize:18,fontWeight:800,color:adaptive.ATL>adaptive.CTL+15?RE:YE}}>{adaptive.ATL}</div>
-                    <div style={{fontSize:9,color:MUT,marginTop:2}}>Fatigue récente</div>
-                  </div>}
-                  <div style={{flex:1,textAlign:"center",paddingLeft:8}}>
-                    <div style={{fontSize:18,fontWeight:800,color:tsbColor}}>{tsb>0?"+":""}{tsb}</div>
-                    <div style={{fontSize:9,color:tsbColor,marginTop:2,fontWeight:600}}>{tsbLabel}</div>
-                  </div>
-                </div>
-                {(adaptive.execRate!==null||factorDown||factorUp)&&(
-                  <div style={{marginTop:10,paddingTop:10,borderTop:"1px solid "+BORD,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-                    {adaptive.execRate!==null&&(
-                      <div style={{display:"flex",alignItems:"center",gap:5}}>
-                        <div style={{width:6,height:6,borderRadius:"50%",background:adaptive.execRate>=80?GR:adaptive.execRate>=60?YE:RE}}/>
-                        <span style={{fontSize:11,color:TXT,fontWeight:600}}>{adaptive.execRate}%</span>
-                        <span style={{fontSize:11,color:MUT}}>des séances réalisées</span>
-                      </div>
-                    )}
-                    {(factorDown||factorUp)&&(
-                      <div style={{marginLeft:"auto",fontSize:11,color:factorDown?RE:GR,fontWeight:700,background:(factorDown?RE:GR)+"12",border:"1px solid "+(factorDown?RE:GR)+"33",padding:"2px 8px",borderRadius:6}}>
-                        {factorDown?"↓ Réduis de "+factorPct+"%":"↑ Progresse de "+factorPct+"%"}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ── Récap hebdomadaire (Essentiel+) ─────── */}
-        {p.weeklyRecap&&planLevel(p.profile)>=1&&(
-          <div style={{borderRadius:14,background:GR+"0a",border:"1px solid "+GR+"33",marginBottom:12,overflow:"hidden"}}>
-            <div style={{padding:"11px 14px 10px",display:"flex",alignItems:"flex-start",gap:10}}>
-              <span style={{fontSize:18,flexShrink:0}}>📊</span>
-              <div style={{flex:1}}>
-                <div style={{fontSize:10,color:GR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>Bilan de la semaine</div>
-                <div style={{fontSize:13,color:TXT,lineHeight:1.55}}>{p.weeklyRecap}</div>
-              </div>
-              <button onClick={p.onDismissWeeklyRecap} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Feedback IA post-séance (Pro) ──────────── */}
-        {p.autoFeedback&&planLevel(p.profile)>=2&&(
-          <div style={{borderRadius:14,background:"linear-gradient(135deg,"+OR+"18,"+OR+"08)",border:"1px solid "+OR+"44",marginBottom:12,overflow:"hidden"}}>
-            <div style={{padding:"12px 16px 10px",display:"flex",alignItems:"flex-start",gap:10}}>
-              <div style={{width:32,height:32,borderRadius:10,background:OR+"22",border:"1px solid "+OR+"44",display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0}}>🏃</div>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:4}}>Analyse · {p.autoFeedback.label}</div>
-                <div style={{fontSize:13,color:TXT,lineHeight:1.55}}>{p.autoFeedback.text}</div>
-              </div>
-              <button onClick={p.onDismissAutoFeedback} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
-            </div>
-          </div>
-        )}
-
-
         {/* ── Jour de Course ────────────────────────── */}
         {raceDay&&(
           <div style={{borderRadius:16,marginBottom:12,overflow:"hidden",background:"linear-gradient(135deg,"+OR+"22,"+GR+"11)",border:"2px solid "+OR+"88"}}>
@@ -367,67 +243,72 @@ export function HomeScreen(p){
           </div>
         )}
 
-        {/* ── Challenge semaine ─────────────────────── */}
-        <div style={{borderRadius:16,background:SURF,border:"1px solid "+(chalCompleted?GR+"55":BORD),marginBottom:12,padding:"14px 16px"}}>
-          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
-            <span style={{fontSize:22,flexShrink:0}}>{challenge.icon}</span>
-            <div style={{flex:1}}>
-              <div style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:2}}>Défi de la semaine</div>
-              <div style={{fontSize:13,fontWeight:700,color:TXT}}>{challenge.label}</div>
-            </div>
-            <div style={{textAlign:"right",flexShrink:0}}>
-              <div style={{fontSize:18,fontWeight:800,color:chalCompleted?GR:OR}}>{chalDone}<span style={{fontSize:11,color:MUT,fontWeight:400}}>/{challenge.target}</span></div>
-              <div style={{fontSize:10,color:OR,fontWeight:600}}>+{challenge.xp} pts</div>
-            </div>
-          </div>
-          <div style={{height:4,background:OR+"18",borderRadius:4,overflow:"hidden",marginBottom:8}}>
-            <div style={{width:Math.min(100,Math.round(chalDone/challenge.target*100))+"%",height:"100%",background:chalCompleted?"linear-gradient(90deg,"+GR+"88,"+GR+")":"linear-gradient(90deg,"+OR+"88,"+OR+")",borderRadius:4,transition:"width 0.6s ease"}}/>
-          </div>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-            <div style={{fontSize:11,color:chalCompleted?GR:MUT,fontWeight:chalCompleted?600:400}}>{chalCompleted?"✓ Relevé cette semaine !":"Se renouvelle chaque semaine"}</div>
-            {chalCompleted&&<button onClick={function(){shareChallenge(challenge,chalDone);}} style={{padding:"4px 10px",borderRadius:8,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Partager 🚀</button>}
-          </div>
-        </div>
-
-        {/* ── Séance du jour ────────────────────────── */}
+        {/* ── Séance du jour (HERO) ──────────────────── */}
         {nextSess&&(
           <div style={{borderRadius:16,background:SURF,border:"1px solid "+(sessAdjustedNote?RE+"44":BORD),marginBottom:12,overflow:"hidden"}}>
             <div style={{height:3,background:"linear-gradient(90deg,"+(sessAdjustedNote?RE:sessCol)+"99,"+(sessAdjustedNote?RE:sessCol)+")"}}/>
             <div style={{padding:"14px 16px"}}>
-              <div style={{fontSize:10,color:sessAdjustedNote?RE:sessCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>
-                {displaySess.type==="strength"?"Renforcement cette semaine":sessAdjustedNote?"Séance ajustée":"Prochaine séance"}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10,gap:8}}>
+                <div style={{fontSize:10,color:sessAdjustedNote?RE:sessCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>
+                  {displaySess.type==="strength"?"Renforcement cette semaine":sessAdjustedNote?"Séance ajustée":"Prochaine séance"}
+                </div>
+                {displaySess.date&&displaySess.type!=="strength"&&(function(){
+                  var d=new Date(displaySess.date);d.setHours(0,0,0,0);
+                  var t=new Date();t.setHours(0,0,0,0);
+                  var dayMs=86400000;var diff=Math.round((d-t)/dayMs);
+                  var label=diff===0?"Aujourd'hui":diff===1?"Demain":diff===-1?"Hier":diff>1&&diff<=7?d.toLocaleDateString("fr-FR",{weekday:"long"}):d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+                  var isToday=diff===0;
+                  var col=isToday?sessCol:TXT;
+                  return <span style={{fontSize:14,fontWeight:800,color:col,textTransform:"capitalize",background:isToday?sessCol+"22":SURF2,border:"1px solid "+(isToday?sessCol+"66":BORD),padding:"5px 12px",borderRadius:8,whiteSpace:"nowrap",letterSpacing:"-0.2px"}}>{isToday&&"📅 "}{label}</span>;
+                })()}
               </div>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:sessAdjustedNote?6:12}}>
                 <div>
-                  <div style={{fontSize:16,fontWeight:800,color:TXT,letterSpacing:"-0.2px"}}>{displaySess.label}</div>
-                  <div style={{fontSize:12,color:SUB,marginTop:3}}>
+                  <div style={{fontSize:18,fontWeight:800,color:TXT,letterSpacing:"-0.3px"}}>{displaySess.label}</div>
+                  <div style={{fontSize:13,color:SUB,marginTop:4}}>
                     {displaySess.type==="strength"?displaySess.duration:displaySess.type!=="race"?displaySess.km+" km"+(displaySess.pace?" · "+displaySess.pace+"/km":""):"Course — "+displaySess.km+" km"}
                   </div>
                 </div>
                 {displaySess.pace&&displaySess.type!=="strength"&&displaySess.type!=="race"&&!sessAdjustedNote&&(
                   <div style={{textAlign:"right"}}>
-                    <div style={{fontSize:20,fontWeight:800,color:sessCol}}>{durStr(displaySess.pace,displaySess.km)}</div>
+                    <div style={{fontSize:22,fontWeight:800,color:sessCol}}>{durStr(displaySess.pace,displaySess.km)}</div>
                     <div style={{fontSize:9,color:MUT}}>durée est.</div>
                   </div>
                 )}
               </div>
               {sessAdjustedNote&&<div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:12,padding:"6px 10px",borderRadius:8,background:RE+"0e"}}>⚠ {sessAdjustedNote}</div>}
-              {todayDone?(
-                <div style={{display:"flex",gap:8}}>
-                  <div style={{flex:1,padding:"10px",borderRadius:10,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:12,fontWeight:700,textAlign:"center"}}>✓ Séance validée</div>
-                  <button onClick={function(){var e=p.entries&&p.entries[todayKey];shareRun(e&&e.km,e&&e.min,e&&e.sec);}} style={{padding:"10px 14px",borderRadius:10,background:OR+"18",border:"1px solid "+OR+"44",color:OR,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🚀</button>
-                </div>
-              ):(
-                <button onClick={function(){p.onGoToSuivi&&p.onGoToSuivi();}} style={{width:"100%",padding:"11px",borderRadius:10,background:OR,border:"none",color:"#fff",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
-                  Valider dans Suivi →
-                </button>
-              )}
+              {(function(){
+                // Renforcement = étalé sur la semaine, validable n'importe quel jour
+                var isStrength=displaySess.type==="strength";
+                var sessIsToday=displaySess.date&&new Date(displaySess.date).toDateString()===todayKey;
+                var canValidate=isStrength||sessIsToday;
+                if(todayDone&&sessIsToday){
+                  return(
+                    <div style={{display:"flex",gap:8}}>
+                      <div style={{flex:1,padding:"12px",borderRadius:10,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:13,fontWeight:700,textAlign:"center"}}>✓ Séance validée</div>
+                      <button onClick={function(){var e=p.entries&&p.entries[todayKey];shareRun(e&&e.km,e&&e.min,e&&e.sec);}} style={{padding:"12px 14px",borderRadius:10,background:OR+"18",border:"1px solid "+OR+"44",color:OR,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🚀</button>
+                    </div>
+                  );
+                }
+                if(canValidate){
+                  return(
+                    <button onClick={function(){p.onGoToSuivi&&p.onGoToSuivi();}} style={{width:"100%",padding:"13px",borderRadius:10,background:OR,border:"none",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                      Valider dans Suivi →
+                    </button>
+                  );
+                }
+                return(
+                  <div style={{width:"100%",padding:"13px",borderRadius:10,background:SURF2,border:"1px dashed "+BORD,color:MUT,fontSize:13,fontWeight:600,textAlign:"center",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                    <span>⏳</span>Validable le jour de la séance
+                  </div>
+                );
+              })()}
             </div>
             {p.race&&planWeeks.length>0&&(
-              <div style={{borderTop:"1px solid "+BORD,padding:"10px 16px"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-                  <span style={{fontSize:11,fontWeight:600,color:raceCol}}>{p.race.name}</span>
-                  <span style={{fontSize:11,color:MUT}}>{raceWeeks} sem. · {p.race.dist} km</span>
+              <div style={{borderTop:"1px solid "+BORD,padding:"12px 16px"}}>
+                <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,marginBottom:8}}>
+                  <span style={{fontSize:16,fontWeight:700,color:raceCol,letterSpacing:"-0.2px",lineHeight:1.2}}>{p.race.name}</span>
+                  <span style={{fontSize:11,color:MUT,whiteSpace:"nowrap",flexShrink:0,paddingTop:3}}>{raceWeeks} sem. · {p.race.dist} km</span>
                 </div>
                 <div style={{height:3,background:raceCol+"18",borderRadius:3,overflow:"hidden"}}>
                   <div style={{width:raceProgress+"%",height:"100%",background:"linear-gradient(90deg,"+raceCol+"88,"+raceCol+")",borderRadius:3}}/>
@@ -442,9 +323,9 @@ export function HomeScreen(p){
           <div style={{borderRadius:14,background:SURF,border:"1px solid "+BORD,marginBottom:12,padding:"12px 16px"}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
               <div>
-                <div style={{fontSize:10,color:raceCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:2}}>Objectif</div>
-                <div style={{fontSize:14,fontWeight:700,color:TXT}}>{p.race.name}</div>
-                <div style={{fontSize:11,color:SUB,marginTop:1}}>{fmtS(new Date(p.race.date))} · {raceWeeks} sem.</div>
+                <div style={{fontSize:10,color:raceCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:3}}>Objectif</div>
+                <div style={{fontSize:18,fontWeight:800,color:TXT,letterSpacing:"-0.3px",lineHeight:1.2,marginBottom:3}}>{p.race.name}</div>
+                <div style={{fontSize:11,color:SUB}}>{fmtS(new Date(p.race.date))} · {raceWeeks} sem.</div>
               </div>
               <div style={{fontSize:24,fontWeight:800,color:raceCol,flexShrink:0,marginLeft:12}}>{p.race.dist}<span style={{fontSize:10,color:MUT,fontWeight:400,marginLeft:2}}>km</span></div>
             </div>
@@ -454,6 +335,120 @@ export function HomeScreen(p){
           </div>
         )}
 
+        {/* ── État de forme (unifié : check-in + données + métriques Pro pliables) ── */}
+        {(function(){
+          var hasCheckin=p.wellbeing&&wpct!==null;
+          var fs=null;
+          if(fatigueScore&&planLevel(p.profile)>=1){
+            fs=Object.assign({},fatigueScore);
+            if(hasCheckin){
+              if(wpct<=0.4&&fs.label==="En forme")
+                fs={label:"Surcharge",color:RE,dot:"🔴",detail:"Volume soutenu + fatigue déclarée"};
+              else if(wpct<=0.6&&fs.label==="En forme")
+                fs={label:"Surveille-toi",color:YE,dot:"🟡",detail:"Bon volume mais fatigue signalée"};
+              else if(wpct>0.8&&fs.label==="Activité légère")
+                fs=Object.assign({},fs,{detail:"Tu te sens bien — pense à augmenter progressivement le volume"});
+            }
+          } else if(hasCheckin){
+            fs={label:wba.text,color:wba.color,dot:wba.icon,detail:wba.sub};
+          }
+          var moodBadge=hasCheckin?(wpct>0.8?"💪":wpct>0.6?"✅":wpct>0.4?"😓":"🛌"):null;
+          var hasProDetails=adaptive&&(adaptive.CTL>2||adaptive.execRate!==null);
+          var tsb=hasProDetails?adaptive.TSB:null;
+          var tsbColor=tsb===null?MUT:tsb>5?GR:tsb>-10?OR:RE;
+          var factorPct=hasProDetails?Math.abs(Math.round((1-adaptive.factor)*100)):0;
+          var factorDown=hasProDetails&&adaptive.factor<0.93;
+          var factorUp=hasProDetails&&adaptive.factor>1.07;
+          return(
+            <div style={{borderRadius:14,background:SURF,border:"1px solid "+BORD,marginBottom:12,overflow:"hidden"}}>
+              <div onClick={!hasCheckin?p.onCheckin:(hasProDetails?function(){setShowProMetrics(function(v){return !v;});}:null)} style={{padding:"12px 14px",display:"flex",alignItems:"center",gap:12,cursor:(!hasCheckin||hasProDetails)?"pointer":"default"}}>
+                <span style={{fontSize:20,flexShrink:0}}>{fs?fs.dot:"🌡️"}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:10,color:MUT,fontWeight:600,textTransform:"uppercase",letterSpacing:0.8,marginBottom:2}}>État de forme</div>
+                  {fs?(
+                    <><div style={{fontSize:13,fontWeight:700,color:fs.color}}>{fs.label}{moodBadge?" "+moodBadge:""}</div>
+                    <div style={{fontSize:11,color:SUB,marginTop:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{fs.detail}</div></>
+                  ):(
+                    <><div style={{fontSize:13,fontWeight:600,color:TXT}}>Comment tu te sens aujourd'hui ?</div>
+                    <div style={{fontSize:11,color:MUT,marginTop:1}}>Bilan rapide · 30 sec</div></>
+                  )}
+                </div>
+                {!hasCheckin&&<button onClick={function(e){e.stopPropagation();p.onCheckin();}} style={{flexShrink:0,padding:"5px 10px",borderRadius:20,background:OR+"18",border:"1px solid "+OR+"44",color:OR,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Bilan ›</button>}
+                {hasCheckin&&hasProDetails&&<span style={{color:MUT,fontSize:14,flexShrink:0,transform:showProMetrics?"rotate(180deg)":"none",transition:"transform .2s"}}>⌄</span>}
+              </div>
+              {hasProDetails&&showProMetrics&&(
+                <div style={{borderTop:"1px solid "+BORD,padding:"10px 14px"}}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+                    <span style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8}}>Charge d'entraînement</span>
+                    <span style={{fontSize:9,fontWeight:700,color:OR,background:OR+"18",padding:"2px 7px",borderRadius:5}}>Pro</span>
+                  </div>
+                  <div style={{display:"flex"}}>
+                    {adaptive.CTL>0&&<div style={{flex:1,textAlign:"center",paddingRight:8,borderRight:"1px solid "+BORD}}>
+                      <div style={{fontSize:18,fontWeight:800,color:GR}}>{adaptive.CTL}</div>
+                      <div style={{fontSize:9,color:MUT,marginTop:2}}>Forme</div>
+                    </div>}
+                    {adaptive.ATL>0&&<div style={{flex:1,textAlign:"center",padding:"0 8px",borderRight:"1px solid "+BORD}}>
+                      <div style={{fontSize:18,fontWeight:800,color:adaptive.ATL>adaptive.CTL+15?RE:YE}}>{adaptive.ATL}</div>
+                      <div style={{fontSize:9,color:MUT,marginTop:2}}>Fatigue</div>
+                    </div>}
+                    <div style={{flex:1,textAlign:"center",paddingLeft:8}}>
+                      <div style={{fontSize:18,fontWeight:800,color:tsbColor}}>{tsb>0?"+":""}{tsb}</div>
+                      <div style={{fontSize:9,color:tsbColor,marginTop:2,fontWeight:600}}>Fraîcheur</div>
+                    </div>
+                  </div>
+                  {(adaptive.execRate!==null||factorDown||factorUp)&&(
+                    <div style={{marginTop:10,paddingTop:10,borderTop:"1px solid "+BORD,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                      {adaptive.execRate!==null&&(
+                        <div style={{display:"flex",alignItems:"center",gap:5}}>
+                          <div style={{width:6,height:6,borderRadius:"50%",background:adaptive.execRate>=80?GR:adaptive.execRate>=60?YE:RE}}/>
+                          <span style={{fontSize:11,color:TXT,fontWeight:600}}>{adaptive.execRate}%</span>
+                          <span style={{fontSize:11,color:MUT}}>séances réalisées</span>
+                        </div>
+                      )}
+                      {(factorDown||factorUp)&&(
+                        <div style={{marginLeft:"auto",fontSize:11,color:factorDown?RE:GR,fontWeight:700,background:(factorDown?RE:GR)+"12",border:"1px solid "+(factorDown?RE:GR)+"33",padding:"2px 8px",borderRadius:6}}>
+                          {factorDown?"↓ "+factorPct+"%":"↑ "+factorPct+"%"}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* ── Défi de la semaine (compact) ─────────── */}
+        <div style={{borderRadius:14,background:SURF,border:"1px solid "+(chalCompleted?GR+"55":BORD),marginBottom:12,padding:"12px 14px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
+            <span style={{fontSize:20,flexShrink:0}}>{challenge.icon}</span>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:2}}>Défi de la semaine · +{challenge.xp} pts</div>
+              <div style={{fontSize:13,fontWeight:600,color:TXT,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{challenge.label}</div>
+            </div>
+            <div style={{fontSize:14,fontWeight:800,color:chalCompleted?GR:OR,flexShrink:0}}>{chalDone}<span style={{fontSize:11,color:MUT,fontWeight:400}}>/{challenge.target}</span></div>
+          </div>
+          <div style={{height:3,background:OR+"18",borderRadius:3,overflow:"hidden"}}>
+            <div style={{width:Math.min(100,Math.round(chalDone/challenge.target*100))+"%",height:"100%",background:chalCompleted?GR:OR,borderRadius:3,transition:"width 0.6s ease"}}/>
+          </div>
+          {chalCompleted&&(
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:8}}>
+              <span style={{fontSize:11,color:GR,fontWeight:600}}>✓ Relevé !</span>
+              <button onClick={function(){shareChallenge(challenge,chalDone);}} style={{padding:"3px 10px",borderRadius:8,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Partager 🚀</button>
+            </div>
+          )}
+        </div>
+
+        {/* ── Profile incomplete (subtle, en dernier) ───── */}
+        {(!p.profile.age||!p.profile.weight||!p.profile.height)&&(
+          <div onClick={function(){p.onGoToProfile&&p.onGoToProfile();}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderRadius:12,border:"1px dashed "+BORD,marginBottom:12,cursor:"pointer"}}>
+            <span style={{fontSize:18,flexShrink:0,opacity:0.7}}>👤</span>
+            <div style={{flex:1}}>
+              <div style={{fontSize:12,color:SUB}}>Complète ton profil pour des plans plus précis</div>
+            </div>
+            <span style={{color:MUT,fontSize:14}}>›</span>
+          </div>
+        )}
 
       </div>
     </div>
