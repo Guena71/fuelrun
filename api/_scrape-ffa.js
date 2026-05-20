@@ -79,9 +79,13 @@ function parseListing(html) {
   return races;
 }
 
+function isTrailName(name) {
+  return /\b(trail|ultra|sky\s?race|vertical\s+km|\bkv\b|raid)\b/i.test(name);
+}
+
 // Parse la fiche détaillée pour extraire la distance + dénivelé.
 // Format observé : "épreuves [heure -] [nom épreuve] - [type] [CAT/CAT] - DIST m / DENIV m D+ / EFFORT m effort"
-function parseFicheDetail(html) {
+function parseFicheDetail(html, eventName) {
   const i = html.toLowerCase().indexOf("épreuve");
   if (i < 0) return null;
   const block = stripHtml(html.substring(i, i + 6000));
@@ -95,11 +99,12 @@ function parseFicheDetail(html) {
     epreuves.push({ dist_m, denivM });
   }
   if (epreuves.length === 0) return null;
-  // Prend la distance max (course principale, pas la kids race)
   const main = epreuves.reduce((a, b) => (b.dist_m > a.dist_m ? b : a));
+  // Type : trail si le nom le dit OU si dénivelé significatif
+  const isTrail = isTrailName(eventName || "") || (main.denivM !== null && main.denivM > 200);
   return {
     dist: Math.round(main.dist_m / 1000),
-    type: (main.denivM !== null && main.denivM > 200) ? "trail" : "route",
+    type: isTrail ? "trail" : "route",
     denivM: main.denivM,
   };
 }
@@ -264,7 +269,7 @@ export async function scrapeAndStoreFFA(adminToken, onProgress) {
   const enriched = await withConcurrency(toFetch, DETAIL_CONCURRENCY, async (r) => {
     const html = await fetchDetail(r.ficheUrl);
     if (!html) return null;
-    const parsed = parseFicheDetail(html);
+    const parsed = parseFicheDetail(html, r.name);
     if (!parsed) return null;
     return { name: r.name, date: r.date, city: r.city, dist: parsed.dist, type: parsed.type, denivM: parsed.denivM };
   });
