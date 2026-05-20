@@ -10,9 +10,9 @@ import { xpToLevel, getWeeklyContractKey, generateWeeklyChallenge, challengeProg
 import { shareChallenge, shareRun } from "../utils/share.js";
 import { planLevel } from "../utils/nutrition.js";
 import { computeAdaptive } from "../utils/adaptive.js";
+import { calcStreakFragile } from "../utils/streak.js";
 
 function wIcon(code){return code===0?"☀️":code<=3?"⛅":code<=48?"🌫️":code<=65?"🌧️":code<=77?"❄️":code<=82?"🌦️":"⛈️";}
-import { calcStreakFragile } from "../utils/streak.js";
 
 export function HomeScreen(p){
   var [weather,setWeather]=useState(null);
@@ -192,7 +192,7 @@ export function HomeScreen(p){
             <span style={{fontSize:15,fontWeight:800,color:YE,lineHeight:1}}>{streak}</span>
             <span style={{fontSize:11,color:MUT}}>j 🔥</span>
             {freezesRemaining>0&&(
-              <span title={freezesRemaining+" freeze"+(freezesRemaining>1?"s":"")+" — sauve ta streak en cas de jour manqué"} style={{fontSize:11,marginLeft:2,opacity:0.85}}>
+              <span title={freezesRemaining+" freeze"+(freezesRemaining>1?"s":"")+" — sauve ta streak en cas de jour manqué"} style={{fontSize:14,marginLeft:4,filter:"drop-shadow(0 0 2px #38BDF8)"}}>
                 {"❄️".repeat(freezesRemaining)}
               </span>
             )}
