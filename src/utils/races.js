@@ -11,6 +11,22 @@ export function haversineKm(lat1,lng1,lat2,lng2){
 var SHEET_CACHE_KEY="fr_races_sheet";
 var SHEET_CACHE_TTL=24*60*60*1000; // 24h
 
+// Merge courses statiques (curation hardcodée, ont des lat/lng et star) avec
+// celles de l'API (FFA scrapées). Dédup par nom+date, statique prioritaire.
+function mergeRaces(staticList,apiList){
+  var seen={};
+  var out=[];
+  // Statique d'abord pour qu'il gagne en cas de doublon
+  staticList.concat(apiList).forEach(function(r){
+    if(!r||!r.name||!r.date)return;
+    var key=r.name.toLowerCase().replace(/[^a-z0-9]+/g,"")+"_"+r.date;
+    if(seen[key])return;
+    seen[key]=true;
+    out.push(r);
+  });
+  return out;
+}
+
 export function useRaces(){
   var today=new Date().toISOString().slice(0,10);
   var staticRaces=RACES.filter(function(r){return r.date>=today;});
@@ -18,7 +34,7 @@ export function useRaces(){
     try{
       var cached=JSON.parse(localStorage.getItem(SHEET_CACHE_KEY)||"null");
       if(cached&&cached.ts&&Date.now()-cached.ts<SHEET_CACHE_TTL&&cached.data&&cached.data.length>0){
-        return cached.data.filter(function(r){return r.date>=today;});
+        return mergeRaces(staticRaces,cached.data.filter(function(r){return r.date>=today;}));
       }
     }catch(e){}
     return staticRaces;
@@ -29,7 +45,7 @@ export function useRaces(){
       .then(function(data){
         if(data&&data.length>0){
           try{localStorage.setItem(SHEET_CACHE_KEY,JSON.stringify({data:data,ts:Date.now()}));}catch(e){}
-          setRaces(data.filter(function(r){return r.date>=today;}));
+          setRaces(mergeRaces(staticRaces,data.filter(function(r){return r.date>=today;})));
         }
       })
       .catch(function(){});

@@ -35,3 +35,12 @@ dist-ssr
 *-adminsdk-*.json
 *firebase-adminsdk*.json
 serviceAccountKey.json
+firebase-sa.json
+fuelrun-7a369-*.json
+
+# Local copies of Vercel env vars (contain secrets)
+.env.vercel-prod
+.env.vercel-*
+
+# FFA scraping scratch files
+ffa_*.html
