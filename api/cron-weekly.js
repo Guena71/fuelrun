@@ -1,7 +1,9 @@
 // Cron hebdomadaire — lundi 9h heure de Paris (7h UTC)
-// Envoie : résumé de la semaine + encouragements
+// 1) Envoie résumé hebdo à chaque utilisateur
+// 2) Scrape Klikego + Finishers et met à jour Firestore `races_auto`
 import { sendEmail, templates } from "./_email.js";
 import { getAdminToken, listUsers, parseUser } from "./_firestore.js";
+import { scrapeAndStoreRaces } from "./_scrape-races.js";
 
 export default async function handler(req, res) {
   if (req.headers.authorization !== "Bearer " + process.env.CRON_SECRET) {
@@ -27,10 +29,19 @@ export default async function handler(req, res) {
       });
       results.sent++;
     } catch (e) {
-      console.error("cron-weekly error", user.email, e.message);
+      console.error("cron-weekly email error", user.email, e.message);
       results.errors++;
     }
   }));
 
-  res.status(200).json(results);
+  // Scraping courses — best-effort, ne doit pas faire échouer le cron
+  let scrape = null;
+  try {
+    scrape = await scrapeAndStoreRaces(adminToken);
+  } catch (e) {
+    console.error("cron-weekly scrape error", e.message);
+    scrape = { error: e.message };
+  }
+
+  res.status(200).json({ ...results, scrape });
 }
