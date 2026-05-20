@@ -322,8 +322,8 @@ var REG_URLS={
 // l'utilisateur sur la page d'accueil de la plateforme adaptée.
 export function regInfo(race){
   if(REG_URLS[race.id])return{url:REG_URLS[race.id],label:"Site officiel",platform:"own"};
-  // Courses françaises (approximation lat/lng)
-  var isFR=race.lat>41.5&&race.lat<51.2&&race.lng>-5.2&&race.lng<8.4;
+  // Courses françaises : soit via lat/lng (catalogue statique), soit via source FFA
+  var isFR=race.source==="ffa"||(race.lat>41.5&&race.lat<51.2&&race.lng>-5.2&&race.lng<8.4);
   if(race.type==="trail"||!isFR)
     return{url:"https://www.klikego.com/",label:"Klikego",platform:"klikego"};
   return{url:"https://finishers.com/fr/",label:"Finishers",platform:"finishers"};
