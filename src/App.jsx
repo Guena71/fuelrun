@@ -417,7 +417,14 @@ export default function App(){
           setStatsRaw(data.stats||{sessions:0,km:0,streak:0});
           var wb=data.wellbeing;
           setWellbeingRaw(wb&&wb.date===today?wb.data:null);
-          setGamRaw(data.gamification||{xp:0,badges:[],contract:null,contractsKept:0,bossKills:0,freezes:2,freezesEarned:0});
+          // Migration : les anciens états Firestore n'ont pas freezes/freezesEarned.
+          // On les initialise à 2 / 0 et on persiste pour ne pas refaire la migration au prochain login.
+          var loadedGam=data.gamification||{xp:0,badges:[],contract:null,contractsKept:0,bossKills:0};
+          var needsMigration=(loadedGam.freezes==null||loadedGam.freezesEarned==null);
+          if(loadedGam.freezes==null)loadedGam.freezes=2;
+          if(loadedGam.freezesEarned==null)loadedGam.freezesEarned=0;
+          setGamRaw(loadedGam);
+          if(needsMigration&&u&&u.uid)fsSave(u.uid,{gamification:loadedGam});
           setEntriesRaw(data.entries||{});
           lsSet("fr_entries",data.entries||{});
           setAuthState("app");
