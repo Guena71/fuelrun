@@ -317,15 +317,16 @@ var REG_URLS={
   228:"https://www.hkmarathon.com",
 };
 
-// Retourne {url, label, platform} pour le lien d'inscription
+// Retourne {url, label, platform} pour le lien d'inscription.
+// Les recherches Klikego/Finishers redirigeant vers l'accueil, on envoie directement
+// l'utilisateur sur la page d'accueil de la plateforme adaptée.
 export function regInfo(race){
   if(REG_URLS[race.id])return{url:REG_URLS[race.id],label:"Site officiel",platform:"own"};
-  var q=encodeURIComponent(race.name);
   // Courses françaises (approximation lat/lng)
   var isFR=race.lat>41.5&&race.lat<51.2&&race.lng>-5.2&&race.lng<8.4;
   if(race.type==="trail"||!isFR)
-    return{url:"https://www.klikego.com/recherche?terms="+q,label:"Klikego",platform:"klikego"};
-  return{url:"https://finishers.com/fr/recherche?q="+q,label:"Finishers",platform:"finishers"};
+    return{url:"https://www.klikego.com/",label:"Klikego",platform:"klikego"};
+  return{url:"https://finishers.com/fr/",label:"Finishers",platform:"finishers"};
 }
 
 // Compatibilité ascendante
