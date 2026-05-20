@@ -249,7 +249,7 @@ export function HomeScreen(p){
             <div style={{height:3,background:"linear-gradient(90deg,"+(sessAdjustedNote?RE:sessCol)+"99,"+(sessAdjustedNote?RE:sessCol)+")"}}/>
             <div style={{padding:"14px 16px"}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10,gap:8}}>
-                <div style={{fontSize:10,color:sessAdjustedNote?RE:sessCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>
+                <div style={{fontSize:14,color:sessAdjustedNote?RE:sessCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>
                   {displaySess.type==="strength"?"Renforcement cette semaine":sessAdjustedNote?"Séance ajustée":"Prochaine séance"}
                 </div>
                 {displaySess.date&&displaySess.type!=="strength"&&(function(){
