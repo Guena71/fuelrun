@@ -4,14 +4,15 @@ function stripMd(t){return escHtml((t||"").replace(/\*+/g,"").replace(/_([^_\n]*
 // Capture synchronously at module load — before any effect or replaceState can clear the URL
 var _checkoutPlan=(function(){try{var p=new URLSearchParams(window.location.search);if(p.get("checkout")==="success")return p.get("plan")||"essential";}catch(e){}return null;})();
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
-import { auth, db, analytics, signOut, onAuthStateChanged, getRedirectResult, logEvent, doc, setDoc, getDoc, deleteDoc, deleteUser } from "./firebase.js";
+import { auth, db, analytics, signOut, onAuthStateChanged, getRedirectResult, sendEmailVerification, logEvent, doc, setDoc, getDoc, deleteDoc, deleteUser } from "./firebase.js";
 import { BG, SURF, BORD, OR, GR, RE } from "./data/constants.js";
 import { ls, lsSet } from "./utils/storage.js";
 import { getWeeklyContractKey, sessionXP, generateWeeklyChallenge, challengeProgress } from "./utils/gamification.js";
 import { planLevel } from "./utils/nutrition.js";
-import { stravaExchange, fetchStravaRuns, stravaActivitiesToEntries } from "./utils/strava.js";
+import { stravaDisconnect, fetchStravaRunsServer, stravaRunsToEntries } from "./utils/strava.js";
 import { RunnerHero } from "./components/RunnerHero.jsx";
 import { CheckinModal } from "./components/CheckinModal.jsx";
+import { InstallPrompt } from "./components/InstallPrompt.jsx";
 import { OnboardingGuide } from "./components/OnboardingGuide.jsx";
 import { HeroScreen } from "./components/HeroScreen.jsx";
 import { AuthScreen } from "./screens/AuthScreen.jsx";
@@ -35,28 +36,82 @@ var NAV=[
   {path:"/suivi",    label:"Suivi",   icon:function(c){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;}},
 ];
 
-function StravaCallbackScreen({onCode,onError}){
-  var nav=useNavigate();
-  useEffect(function(){
-    var params=new URLSearchParams(window.location.search);
-    var code=params.get("code");
-    var error=params.get("error");
-    if(error||!code){onError();nav("/profile",{replace:true});return;}
-    onCode(code).finally(function(){nav("/profile",{replace:true});});
-  },[]);
+// Bulle flottante (bottom-right, au-dessus du bottom nav) qui rappelle de vérifier
+// l'e-mail. Tap = développe le menu d'actions ; dismiss = stocké en session.
+function VerifyEmailBubble({user,onChange}){
+  var dismissedKey="fr_verify_dismissed_"+user.uid;
+  var [dismissed,setDismissed]=useState(sessionStorage.getItem(dismissedKey)==="1");
+  var [open,setOpen]=useState(false);
+  var [status,setStatus]=useState("");
+  if(dismissed)return null;
+  function resend(){
+    setStatus("sending");
+    // Pas d'actionCodeSettings : utilise la page Firebase par défaut (toujours fonctionnelle,
+    // pas besoin de whitelist de domaine dans la console). L'utilisateur reviendra à l'app manuellement.
+    sendEmailVerification(user).then(function(){
+      setStatus("sent");
+      setTimeout(function(){setStatus("");},6000);
+    }).catch(function(e){
+      console.error("sendEmailVerification failed:",e.code,e.message);
+      setStatus(e.code==="auth/too-many-requests"?"throttle":(e.code||"error"));
+      setTimeout(function(){setStatus("");},6000);
+    });
+  }
+  function check(){
+    setStatus("checking");
+    user.reload().then(function(){
+      setStatus("");
+      if(user.emailVerified){setDismissed(true);onChange&&onChange();}
+    }).catch(function(){setStatus("");});
+  }
+  function dismiss(){
+    sessionStorage.setItem(dismissedKey,"1");
+    setDismissed(true);
+  }
+  var msg=status==="sending"?"Envoi…":status==="sent"?"✓ E-mail renvoyé":status==="throttle"?"Trop d'envois":status==="error"?"Erreur, réessaie":status==="checking"?"Vérification…":null;
+  // Position : bottom = nav (80px) + safe-area + margin
+  var bottomPos="calc(92px + env(safe-area-inset-bottom, 0px))";
+  if(!open){
+    return(
+      <button onClick={function(){setOpen(true);}} aria-label="Vérifier l'e-mail" style={{position:"fixed",bottom:bottomPos,right:16,zIndex:120,width:48,height:48,borderRadius:"50%",background:OR,border:"none",color:"#fff",fontSize:22,cursor:"pointer",boxShadow:"0 4px 16px rgba(255,90,31,.45)",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>
+        📧
+        <span style={{position:"absolute",top:2,right:2,width:10,height:10,borderRadius:"50%",background:RE,border:"2px solid #0a0a0a"}}/>
+      </button>
+    );
+  }
   return(
-    <div style={{minHeight:"100vh",background:"#0a0a0a",display:"flex",alignItems:"center",justifyContent:"center"}}>
-      <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:16,padding:"0 24px",textAlign:"center"}}>
-        <div style={{fontSize:48}}>🔄</div>
-        <div style={{fontSize:16,fontWeight:600,color:"#f0f0f0"}}>Connexion à Strava…</div>
-        <div style={{fontSize:13,color:"#666"}}>Synchronisation de tes activités</div>
+    <div style={{position:"fixed",bottom:bottomPos,right:16,left:16,maxWidth:360,marginLeft:"auto",zIndex:120,background:"#1a1a1a",border:"1px solid "+OR+"55",borderRadius:14,padding:"12px 14px",boxShadow:"0 8px 28px rgba(0,0,0,.6)"}}>
+      <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:10}}>
+        <span style={{fontSize:20,flexShrink:0,marginTop:1}}>📧</span>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:700,color:"#f0f0f0",marginBottom:2}}>Vérifie ton e-mail</div>
+          {msg?<div style={{fontSize:11,color:OR,fontWeight:600}}>{msg}</div>:<div style={{fontSize:11,color:"#a0a0a0",lineHeight:1.4}}>Sécurise ton compte et la récupération du mot de passe.</div>}
+        </div>
+        <button onClick={function(){setOpen(false);}} aria-label="Réduire" style={{background:"transparent",border:"none",color:"#a0a0a0",fontSize:18,cursor:"pointer",lineHeight:1,padding:"0 2px"}}>×</button>
       </div>
+      <div style={{display:"flex",gap:8}}>
+        <button onClick={check} style={{flex:1,background:OR,border:"none",color:"#fff",padding:"8px",borderRadius:8,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>J'ai vérifié</button>
+        <button onClick={resend} style={{flex:1,background:"transparent",border:"1px solid "+OR+"60",color:OR,padding:"8px",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Renvoyer</button>
+      </div>
+      <button onClick={dismiss} style={{width:"100%",marginTop:8,background:"none",border:"none",color:"#686868",fontSize:11,cursor:"pointer",fontFamily:"inherit",padding:"4px"}}>Plus tard</button>
     </div>
   );
 }
 
+
 function Splash(){
-  var [step,setStep]=useState(function(){return ls("fr_returning",false)?2:0;});
+  // Returning user = si fr_returning OU n'importe quelle clé fr_* (signe que l'utilisateur
+  // a déjà utilisé l'app sur ce device, même après ITP partiel ou cache différent).
+  var [step,setStep]=useState(function(){
+    if(ls("fr_returning",false))return 2;
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(k&&k.indexOf("fr_")===0)return 2;
+      }
+    }catch(e){}
+    return 0;
+  });
   if(step===0)return <HeroScreen onCommencer={function(){setStep(1);}} onLogin={function(){setStep(2);}}/>;
   if(step===1)return <PricingScreen onStart={function(){setStep(2);}}/>;
   return <AuthScreen/>;
@@ -67,6 +122,7 @@ export default function App(){
   var location=useLocation();
   var [authState,setAuthState]=useState("loading");
   var [user,setUser]=useState(null);
+  var [, setAuthTick]=useState(0); // force re-render après user.reload()
   var [profile,setProfileRaw]=useState(null);
   var [races,setRacesRaw]=useState([]);
   var [activeRaceId,setActiveRaceIdRaw]=useState(null);
@@ -83,7 +139,7 @@ export default function App(){
   var [autoFeedback,setAutoFeedback]=useState(null); // {text, label, ts}
   var [weeklyRecap,setWeeklyRecap]=useState(function(){var wk=getWeeklyContractKey();return ls("fr_recap_week",null)===wk?ls("fr_recap_text",null):null;});
   var [dailyTip,setDailyTip]=useState(function(){return ls("fr_tip_date",null)===new Date().toISOString().slice(0,10)?ls("fr_tip_text",null):null;});
-  var [gamification,setGamRaw]=useState({xp:0,badges:[],contract:null,contractsKept:0,bossKills:0});
+  var [gamification,setGamRaw]=useState({xp:0,badges:[],contract:null,contractsKept:0,bossKills:0,freezes:2,freezesEarned:0});
   var [xpPopup,setXpPopup]=useState(null);
   // Plan détecté depuis l'URL Stripe au tout premier rendu (synchrone, avant les effets)
   var [checkoutPlan,setCheckoutPlan]=useState(function(){try{var _p=new URLSearchParams(window.location.search);if(_p.get("checkout")==="success")return _p.get("plan")||"essential";}catch(e){}return null;});
@@ -100,7 +156,8 @@ export default function App(){
   function addRace(r){
     var already=races.some(function(x){return x.id===r.id;});
     if(already){setActiveRaceIdRaw(r.id);if(user)fsSave(user.uid,{activeRaceId:r.id});return;}
-    var next=races.concat([r]);
+    // Nouvelle course en TÊTE de liste (plus visible) + définie comme active
+    var next=[r].concat(races);
     saveRaces(next,r.id);
   }
   function removeRace(id){
@@ -116,30 +173,36 @@ export default function App(){
   // ── Strava state (stored inside profile.strava) ──
   var stravaProfile=profile?profile.strava||null:null;
 
-  async function handleStravaCallback(code){
+  // Post-connect Strava : déclenché par ?strava=connected dans l'URL après le callback serveur.
+  // Le serveur a déjà fait l'échange code/token et stocké les tokens. On recharge le profil
+  // depuis Firestore (qui a maintenant strava au top-level) puis on sync les activités.
+  async function handleStravaPostConnect(){
     try{
-      var data=await stravaExchange({grant_type:"authorization_code",code:code});
-      var sp={
-        accessToken:data.access_token,
-        refreshToken:data.refresh_token,
-        expiresAt:data.expires_at,
-        athleteId:data.athlete?data.athlete.id:null,
-        athleteName:data.athlete?(data.athlete.firstname+" "+data.athlete.lastname).trim():null,
-        athleteAvatar:data.athlete?data.athlete.profile_medium:null,
-      };
-      var newProfile=Object.assign({},profile,{strava:sp});
-      setProfile(newProfile);
+      // Recharge le profil depuis Firestore pour récupérer les infos athlète server-side
+      var fs=await fsGet(user.uid);
+      var stravaTop=fs&&fs.strava;
+      if(stravaTop){
+        var sp={
+          athleteId:stravaTop.athleteId||null,
+          athleteName:stravaTop.athleteName||null,
+          athleteAvatar:stravaTop.athleteAvatar||null,
+          connected:true,
+        };
+        var newProfile=Object.assign({},profile,{strava:sp});
+        setProfile(newProfile);
+      }
       showToast("Strava connecté ✓ — synchronisation en cours…","ok");
-      // Auto-sync recent runs
-      var runs=await fetchStravaRuns(sp,function(refreshed){
-        var up=Object.assign({},newProfile,{strava:refreshed});
-        setProfile(up);
+      var serverData=await fetchStravaRunsServer(user);
+      var newEntries=stravaRunsToEntries(serverData.runs||[]);
+      // Self-healing : retire les anciennes entries Strava (cas leak) avant import
+      setEntries(function(prev){
+        var manualOnly={};
+        Object.keys(prev||{}).forEach(function(k){if(!prev[k].stravaId)manualOnly[k]=prev[k];});
+        return Object.assign({},manualOnly,newEntries);
       });
-      var newEntries=stravaActivitiesToEntries(runs);
-      setEntries(function(prev){return Object.assign({},newEntries,prev);});// prev wins (manual data priority)
       adaptKmWeek(Object.assign({},newEntries,entries));
-      showToast(runs.length+" sorties Strava importées ✓","ok");
-      logEvent(analytics,"strava_connected",{runs:runs.length});
+      showToast((serverData.runs||[]).length+" sorties Strava importées ✓","ok");
+      logEvent(analytics,"strava_connected",{runs:(serverData.runs||[]).length});
     }catch(e){
       showToast("Erreur Strava : "+e.message,"err");
     }
@@ -149,19 +212,23 @@ export default function App(){
     if(!stravaProfile)return;
     try{
       showToast("Synchronisation Strava…","ok");
-      var runs=await fetchStravaRuns(stravaProfile,function(refreshed){
-        setProfile(Object.assign({},profile,{strava:refreshed}));
+      var serverData=await fetchStravaRunsServer(user);
+      var newEntries=stravaRunsToEntries(serverData.runs||[]);
+      // Self-healing : remplace TOUTES les entries Strava existantes par les nouvelles
+      setEntries(function(prev){
+        var manualOnly={};
+        Object.keys(prev||{}).forEach(function(k){if(!prev[k].stravaId)manualOnly[k]=prev[k];});
+        return Object.assign({},manualOnly,newEntries);
       });
-      var newEntries=stravaActivitiesToEntries(runs);
-      setEntries(function(prev){return Object.assign({},newEntries,prev);});
       adaptKmWeek(Object.assign({},newEntries,entries));
-      showToast(runs.length+" sorties synchronisées ✓","ok");
+      showToast((serverData.runs||[]).length+" sorties synchronisées ✓","ok");
     }catch(e){
       showToast("Erreur sync Strava : "+e.message,"err");
     }
   }
 
-  function disconnectStrava(){
+  async function disconnectStrava(){
+    try{await stravaDisconnect(user);}catch(e){}
     var newProfile=Object.assign({},profile);
     delete newProfile.strava;
     setProfile(newProfile);
@@ -181,6 +248,27 @@ export default function App(){
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
+
+  // Retour de la connexion Strava (server-side callback) — détecte ?strava=connected dans l'URL
+  useEffect(function(){
+    var params=new URLSearchParams(location.search);
+    var stravaParam=params.get("strava");
+    if(!stravaParam||!user||!profile)return;
+    navigate(location.pathname,{replace:true});
+    if(stravaParam==="connected"){
+      handleStravaPostConnect();
+    } else {
+      var msgs={
+        access_denied:"Connexion Strava annulée",
+        missing_params:"Erreur Strava : redirection incomplète",
+        invalid_state:"Erreur Strava : session expirée, réessaie",
+        config_error:"Erreur Strava : configuration serveur",
+        exchange_failed:"Erreur Strava : échange du code échoué",
+        admin_error:"Erreur Strava : service indisponible",
+      };
+      showToast(msgs[stravaParam]||"Erreur Strava : "+stravaParam,"err");
+    }
+  },[location.search,user,profile]);
 
   // Retour du portail Stripe — synchroniser le plan actif
   useEffect(function(){
@@ -252,18 +340,55 @@ export default function App(){
 
   useEffect(function(){
     getRedirectResult(auth).then(function(r){
-      if(r)logEvent(analytics,r.user.metadata.creationTime===r.user.metadata.lastSignInTime?"sign_up":"login",{method:"apple"});
+      if(!r)return;
+      // Détecte le provider (google/apple) depuis providerId
+      var providerId=r.providerId||"";
+      var method=providerId.indexOf("google")>=0?"google":providerId.indexOf("apple")>=0?"apple":"oauth";
+      logEvent(analytics,r.user.metadata.creationTime===r.user.metadata.lastSignInTime?"sign_up":"login",{method:method});
     }).catch(function(e){
-      showToast("Erreur Apple : "+e.code+" — "+e.message,"err");
+      // Ignore les erreurs "annulé par l'utilisateur"
+      if(e.code==="auth/cancelled-popup-request"||e.code==="auth/popup-closed-by-user"||e.code==="auth/user-cancelled")return;
+      showToast("Erreur connexion : "+(e.code||e.message),"err");
     });
   },[]);
 
   useEffect(function(){
     var unsub=onAuthStateChanged(auth,function(u){
-      if(!u){setUser(null);setAuthState("unauth");return;}
+      if(!u){
+        // Reset COMPLET des états user-scoped pour éviter toute fuite vers l'écran de login
+        setUser(null);setProfileRaw(null);setRacesRaw([]);setActiveRaceIdRaw(null);
+        setStatsRaw({sessions:0,km:0,streak:0});setWellbeingRaw(null);
+        setGamRaw({xp:0,badges:[],contract:null,contractsKept:0,bossKills:0,freezes:2,freezesEarned:0});
+        setEntriesRaw({});setDailyTip(null);setWeeklyRecap(null);setAutoFeedback(null);
+        setAuthState("unauth");return;
+      }
+      // Isolation des caches localStorage par utilisateur :
+      // si l'UID a changé (autre compte sur ce device, ou re-login après reset),
+      // on vide les caches user-spécifiques + on reset les states React initialisés
+      // depuis localStorage (sinon user B voit le tip/recap/entries de user A).
+      var lastUid=ls("fr_uid",null);
+      if(lastUid&&lastUid!==u.uid){
+        // Clés fixes user-spécifiques
+        ["fr_entries","fr_tip_text","fr_tip_date","fr_tip_race","fr_recap_text","fr_recap_week","fr_recap_race"].forEach(function(k){localStorage.removeItem(k);});
+        // Clés à préfixe (anciens comptes ou clés non-scopées)
+        Object.keys(localStorage).filter(function(k){return k.indexOf("fr_done_")===0||k.indexOf("fr_coach_count_")===0;}).forEach(function(k){localStorage.removeItem(k);});
+        setEntriesRaw({});setDailyTip(null);setWeeklyRecap(null);
+      }
+      lsSet("fr_uid",u.uid);
       lsSet("fr_returning",true);
       setUser(u);
-      fsGet(u.uid).then(function(data){
+      // Retry fsGet une fois en cas d'échec transitoire (race condition auth token / network).
+      // Sans ça, un glitch réseau renverrait l'utilisateur sur l'onboarding même s'il a déjà un profil.
+      function tryLoad(retried){
+        return fsGet(u.uid).then(function(data){
+          if(!retried&&(!data||!data.profile)){
+            // 1ère tentative sans profil : on retry après 800ms (token Firestore peut prendre un instant)
+            return new Promise(function(res){setTimeout(function(){tryLoad(true).then(res);},800);});
+          }
+          return data;
+        });
+      }
+      tryLoad(false).then(function(data){
         if(data&&data.profile){
           var prof=data.profile;
           // Applique le plan Stripe — utilise la variable module capturée avant tout replaceState
@@ -276,6 +401,8 @@ export default function App(){
             }
           }
           setProfileRaw(prof);
+          // TOUS les états user-scoped sont REMPLACÉS par Firestore (jamais mergés avec l'état précédent),
+          // sinon les données d'un user pourraient persister chez un autre via la mémoire React ou localStorage.
           // Migration : ancien champ race unique → tableau races
           if(data.races&&data.races.length>=0){
             setRacesRaw(data.races||[]);
@@ -283,17 +410,35 @@ export default function App(){
           } else if(data.race){
             setRacesRaw([data.race]);
             setActiveRaceIdRaw(data.race.id||null);
+          } else {
+            setRacesRaw([]);
+            setActiveRaceIdRaw(null);
           }
           setStatsRaw(data.stats||{sessions:0,km:0,streak:0});
           var wb=data.wellbeing;
           setWellbeingRaw(wb&&wb.date===today?wb.data:null);
-          if(data.gamification)setGamRaw(data.gamification);
-          if(data.entries)setEntriesRaw(function(prev){return Object.assign({},data.entries,prev);});
+          setGamRaw(data.gamification||{xp:0,badges:[],contract:null,contractsKept:0,bossKills:0,freezes:2,freezesEarned:0});
+          setEntriesRaw(data.entries||{});
+          lsSet("fr_entries",data.entries||{});
           setAuthState("app");
+          // Si on était sur "/" ou sur une route inconnue (post-login), aller à /home explicitement.
+          // Empêche l'écran HeroScreen ("De débutant à finisher") de réapparaître après connexion.
+          var validRoutes=["/home","/coach","/courses","/training","/suivi","/journal","/profile","/privacy"];
+          var curPath=window.location.pathname;
+          if(!validRoutes.some(function(r){return curPath===r||curPath.indexOf(r+"/")===0;})){
+            navigate("/home",{replace:true});
+          }
         } else {
+          // Log si on bascule onboarding pour un user existant — utile pour debug
+          if(window.Sentry)window.Sentry.captureMessage("Onboarding shown but data: "+(data?JSON.stringify(Object.keys(data)):"null"),"warning");
           setAuthState("onboarding");
         }
-      }).catch(function(){setAuthState("onboarding");});
+      }).catch(function(e){
+        if(window.Sentry)window.Sentry.captureException(e);
+        // En cas d'erreur Firestore : NE PAS forcer l'onboarding pour ne pas perdre l'utilisateur.
+        // On reste sur l'écran de chargement, l'utilisateur peut retenter ou reload.
+        showToast("Erreur de chargement, réessaie dans un instant","err");
+      });
     });
     return unsub;
   },[]);
@@ -343,7 +488,20 @@ export default function App(){
       yesterday.setDate(yesterday.getDate()-1);
       var yestKey=yesterday.toDateString();
       var hadYesterday=!!(entries&&entries[yestKey]&&entries[yestKey].done);
-      return{sessions:s.sessions+1,km:s.km+(parseFloat(km)||0),streak:hadYesterday?s.streak+1:1};
+      var newStreak=hadYesterday?s.streak+1:1;
+      // Auto-earn freeze tous les 7 jours de streak (cap à 3 stockés)
+      var milestone=Math.floor(newStreak/7);
+      setGamification(function(g){
+        var alreadyEarned=g.freezesEarned||0;
+        if(milestone>alreadyEarned){
+          var delta=milestone-alreadyEarned;
+          var newFreezes=Math.min(3,(g.freezes||0)+delta);
+          showToast("❄️ Freeze gagné ! Tu peux sauver "+newFreezes+" jour"+(newFreezes>1?"s":"")+" manqué"+(newFreezes>1?"s":""),"ok");
+          return Object.assign({},g,{freezes:newFreezes,freezesEarned:milestone});
+        }
+        return g;
+      });
+      return{sessions:s.sessions+1,km:s.km+(parseFloat(km)||0),streak:newStreak};
     });
     addXP(xp,"Séance validée");
     showToast("Séance enregistrée ✓ +"+xp+" pts","ok");
@@ -381,7 +539,9 @@ export default function App(){
   useEffect(function(){
     if(!user||!profile||planLevel(profile)<1)return;
     var wk=getWeeklyContractKey();
-    if(ls("fr_recap_week",null)===wk)return;
+    var raceId=race?race.id:"_none";
+    // Invalide si semaine différente OU course différente
+    if(ls("fr_recap_week",null)===wk&&ls("fr_recap_race",null)===raceId)return;
     var td=new Date();td.setHours(0,0,0,0);
     var dow=td.getDay()===0?6:td.getDay()-1;
     var wkS=new Date(td);wkS.setDate(wkS.getDate()-dow);
@@ -390,25 +550,29 @@ export default function App(){
     var wKm=0,wSess=0,wRpes=[];
     Object.entries(entries||{}).forEach(function(pair){var d=new Date(pair[0]),e=pair[1];if(e.done&&d>=lwS&&d<=lwE){wKm+=parseFloat(e.km)||0;wSess++;if(e.rpe)wRpes.push(parseInt(e.rpe)||5);}});
     lsSet("fr_recap_week",wk);
+    lsSet("fr_recap_race",raceId);
     if(wSess===0)return;
     var avgRpe=wRpes.length?Math.round(wRpes.reduce(function(s,v){return s+v;},0)/wRpes.length*10)/10:null;
     var raceCtx=race?" Prépare "+race.name+" "+race.dist+"km.":"";
     var prompt=profile.name+", bilan semaine passée : "+wSess+" séance(s), "+Math.round(wKm)+"km (objectif "+profile.kmWeek+"km/sem)"+(avgRpe?", effort ressenti moyen "+avgRpe+"/10":"")+raceCtx+". Bilan + conseils semaine.";
     var sys="Coach FuelRun. Récap hebdo : 1 bilan concis, 1 point fort ou à corriger, 1 objectif pour cette semaine. 3 phrases max, direct et motivant.";
     user.getIdToken().then(function(tok){return fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({system:sys,messages:[{role:"user",content:prompt}]})}).then(function(r){return r.json();}).then(function(data){var text=((data.choices||[])[0]||{}).message&&data.choices[0].message.content||null;if(text){var clean=stripMd(text);lsSet("fr_recap_text",clean);setWeeklyRecap(clean);}}).catch(function(){});}).catch(function(){});
-  },[user,profile]);
+  },[user,profile,race]);
 
   // Conseil du jour automatique (Essentiel+)
   useEffect(function(){
     if(!user||!profile||planLevel(profile)<1)return;
     var td=new Date().toISOString().slice(0,10);
-    if(ls("fr_tip_date",null)===td)return;
+    var raceId=race?race.id:"_none";
+    // Invalide si jour différent OU course différente (sinon le tip mentionnait l'ancienne course)
+    if(ls("fr_tip_date",null)===td&&ls("fr_tip_race",null)===raceId)return;
     lsSet("fr_tip_date",td);
+    lsSet("fr_tip_race",raceId);
     var raceCtx=race?", prépare "+race.name+" ("+race.dist+"km)":"";
     var prompt="Coureur "+profile.name+", niveau "+profile.level+", base "+profile.kmWeek+"km/sem"+raceCtx+". Conseil du jour.";
     var sys="Coach FuelRun. UN conseil pratique du jour en 1-2 phrases. Varie : nutrition, récupération, échauffement, mental, hydratation, technique. Concret, actionnable aujourd'hui.";
     user.getIdToken().then(function(tok){return fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({system:sys,messages:[{role:"user",content:prompt}]})}).then(function(r){return r.json();}).then(function(data){var text=((data.choices||[])[0]||{}).message&&data.choices[0].message.content||null;if(text){var clean=stripMd(text);lsSet("fr_tip_text",clean);setDailyTip(clean);}}).catch(function(){});}).catch(function(){});
-  },[user,profile]);
+  },[user,profile,race]);
 
   function onBossKill(){
     setGamification(function(g){return Object.assign({},g,{bossKills:(g.bossKills||0)+1});});
@@ -465,7 +629,18 @@ export default function App(){
     </div>
   );
 
-  if(authState==="unauth")return <Splash/>;
+  // Splash uniquement si Firebase n'a pas de user persisté.
+  // Si user est set mais authState est encore "unauth" (race condition entre setUser et setAuthState),
+  // on affiche le spinner plutôt que de remonter Splash sur HeroScreen.
+  if(authState==="unauth"&&!user)return <Splash/>;
+  if(authState==="unauth"&&user)return(
+    <div style={{minHeight:"100vh",background:BG,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:16}}>
+        <RunnerHero size={64}/>
+        <div style={{fontSize:13,color:"#686868"}}>Connexion…</div>
+      </div>
+    </div>
+  );
 
   if(authState==="onboarding"){return <Onboarding onDone={function(d){
     var prof={name:d.name,age:d.age,weight:d.weight,height:d.height,sex:d.sex,level:d.level,sessWeek:d.sessWeek,kmWeek:d.kmWeek,plan:ls("fr_pending_plan","gratuit")};
@@ -476,7 +651,7 @@ export default function App(){
       fsSave(user.uid,{email:user.email||null,profile:prof,races:initRaces,activeRaceId:initActiveId,stats:{sessions:0,km:0,streak:0},wellbeing:null});
       // Email de bienvenue (fire-and-forget)
       user.getIdToken&&user.getIdToken().then(function(tok){
-        fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({type:"welcome",name:prof.name})}).catch(function(){});
+        fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({type:"welcome",name:prof.name,sex:prof.sex||null})}).catch(function(){});
       }).catch(function(){});
     }
     if(d.level==="starter"){setAuthState("firstrun");return;}
@@ -503,16 +678,43 @@ export default function App(){
   function handleDeleteAccount(){
     if(!user)return;
     var uid=user.uid;
-    deleteDoc(doc(db,"users",uid)).catch(function(){});
-    Object.keys(localStorage).filter(function(k){return k.startsWith("fr_");}).forEach(function(k){localStorage.removeItem(k);});
-    deleteUser(user).catch(function(){signOut(auth);});
+    // 1. Tentative de suppression côté Firebase Auth d'abord
+    deleteUser(user).then(function(){
+      // 2. Succès → on supprime le doc Firestore + on vide localStorage
+      deleteDoc(doc(db,"users",uid)).catch(function(){});
+      Object.keys(localStorage).filter(function(k){return k.startsWith("fr_");}).forEach(function(k){localStorage.removeItem(k);});
+      navigate("/",{replace:true});
+    }).catch(function(e){
+      if(e.code==="auth/requires-recent-login"){
+        // Firebase exige une reconnexion récente pour les actions sensibles
+        showToast("Pour des raisons de sécurité, reconnecte-toi puis réessaie la suppression.","err");
+        setTimeout(function(){doSignOut();},2500);
+        return;
+      }
+      showToast("Erreur lors de la suppression : "+(e.code||e.message),"err");
+    });
+  }
+
+  // Wrapper signOut : vide tous les états user-spécifiques (React + localStorage)
+  // pour éviter qu'un autre utilisateur sur ce device voie les données du précédent.
+  function doSignOut(){
+    ["fr_entries","fr_tip_text","fr_tip_date","fr_tip_race","fr_recap_text","fr_recap_week","fr_recap_race","fr_uid"].forEach(function(k){localStorage.removeItem(k);});
+    Object.keys(localStorage).filter(function(k){return k.indexOf("fr_done_")===0||k.indexOf("fr_coach_count_")===0;}).forEach(function(k){localStorage.removeItem(k);});
+    // Reset complet de tous les états user-scoped
+    setEntriesRaw({});setDailyTip(null);setWeeklyRecap(null);
+    setProfileRaw(null);setRacesRaw([]);setActiveRaceIdRaw(null);
+    setStatsRaw({sessions:0,km:0,streak:0});setWellbeingRaw(null);
+    setGamRaw({xp:0,badges:[],contract:null,contractsKept:0,bossKills:0,freezes:2,freezesEarned:0});
+    setAutoFeedback(null);
+    navigate("/",{replace:true});
+    signOut(auth);
   }
 
   var goPrice=function(){setShowPricing(true);};
   var curPath=location.pathname;
   return(
     <div style={{background:BG,minHeight:"100vh",display:"flex",justifyContent:"center",overflowX:"hidden",maxWidth:"100vw"}}>
-      <div style={{width:"100%",maxWidth:430,background:BG,height:"100vh",display:"flex",flexDirection:"column",overflowX:"hidden"}}>
+      <div style={{width:"100%",maxWidth:430,background:BG,height:"100vh",display:"flex",flexDirection:"column",overflowX:"hidden",position:"relative"}}>
         <div id="main-scroll" style={{flex:1,overflowY:"auto",overflowX:"hidden",touchAction:"pan-y",paddingBottom:80}}>
           <Routes>
             <Route path="/" element={<Navigate to="/home" replace/>}/>
@@ -520,19 +722,13 @@ export default function App(){
               <HomeScreen profile={profile} race={race} stats={stats} entries={entries} wellbeing={wellbeing}
                 gamification={gamification}
                 user={user}
-                autoFeedback={autoFeedback}
-                onDismissAutoFeedback={function(){setAutoFeedback(null);}}
-                weeklyRecap={stripMd(weeklyRecap)}
-                onDismissWeeklyRecap={function(){setWeeklyRecap(null);}}
-                dailyTip={stripMd(dailyTip)}
-                onDismissDailyTip={function(){setDailyTip(null);}}
                 onCheckin={function(){setShowCheckin(true);}}
                 onShowPricing={goPrice}
                 onGoToProfile={function(){navigate("/profile");}}
                 onGoToJournal={function(km){setJournalPreselect({date:new Date(),km:km});navigate("/journal");}}
                 onGoToSuivi={function(){navigate("/suivi");}}
                 onGoToCoach={function(){navigate("/coach");}}
-                onSignOut={function(){signOut(auth);}}
+                onSignOut={doSignOut}
               />
             }/>
             <Route path="/courses" element={
@@ -549,6 +745,7 @@ export default function App(){
                 wellbeing={wellbeing}
                 onSetEntries={setEntries}
                 onAddSession={addSession}
+                onShowToast={showToast}
                 gamification={gamification}
                 onGoToCourses={function(){navigate("/courses");}}
                 onShowPricing={goPrice}
@@ -559,10 +756,12 @@ export default function App(){
               <SuiviScreen profile={profile} race={race} stats={stats} entries={entries}
                 wellbeing={wellbeing}
                 gamification={gamification}
+                user={user}
                 stravaProfile={stravaProfile}
                 onStravaSync={syncStrava}
                 onSetEntries={setEntries}
                 onAddSession={addSession}
+                onShowToast={showToast}
                 onOpenJournal={function(){navigate("/journal");}}
                 onShowPricing={goPrice}
               />
@@ -571,6 +770,7 @@ export default function App(){
               <JournalScreen race={race} profile={profile} entries={entries}
                 onSetEntries={setEntries}
                 onAddSession={addSession}
+                onShowToast={showToast}
                 onShowPricing={goPrice}
                 preselect={journalPreselect}
                 onClearPreselect={function(){setJournalPreselect(null);}}
@@ -580,6 +780,12 @@ export default function App(){
               <CoachScreen profile={profile} race={race} user={user} entries={entries} wellbeing={wellbeing}
                 gamification={gamification} stats={stats}
                 context={null}
+                dailyTip={stripMd(dailyTip)}
+                onDismissDailyTip={function(){setDailyTip(null);}}
+                weeklyRecap={stripMd(weeklyRecap)}
+                onDismissWeeklyRecap={function(){setWeeklyRecap(null);}}
+                autoFeedback={autoFeedback}
+                onDismissAutoFeedback={function(){setAutoFeedback(null);}}
                 onShowPricing={goPrice}
               />
             }/>
@@ -594,7 +800,7 @@ export default function App(){
                 onUpdate={function(form){setProfile(Object.assign({},profile,form));}}
                 onNewRace={function(){navigate("/courses");}}
                 onReset={handleReset}
-                onSignOut={function(){signOut(auth);}}
+                onSignOut={doSignOut}
                 onDeleteAccount={handleDeleteAccount}
                 onShowPricing={goPrice}
                 onEnablePush={enablePush}
@@ -610,11 +816,15 @@ export default function App(){
                 onSaveError={function(msg){showToast(msg,"err");}}
               />
             }/>
-            <Route path="/strava-callback" element={<StravaCallbackScreen onCode={handleStravaCallback} onError={function(){showToast("Connexion Strava annulée","err");}}/>}/>
             <Route path="*" element={<Navigate to="/home" replace/>}/>
           </Routes>
         </div>
         <div id="modal-root"/>
+        <div style={{position:"fixed",top:0,left:0,width:2,height:2,opacity:1,background:"rgba(0,0,0,0.004)",pointerEvents:"none",willChange:"transform"}}/>
+        {user&&!user.emailVerified&&user.providerData&&user.providerData.some(function(pd){return pd.providerId==="password";})&&(
+          <VerifyEmailBubble user={user} onChange={function(){setAuthTick(function(t){return t+1;});}}/>
+        )}
+        <InstallPrompt/>
 
         {/* ── Bottom nav bar ── */}
         {NAV.some(function(n){return n.path===curPath;})&&(

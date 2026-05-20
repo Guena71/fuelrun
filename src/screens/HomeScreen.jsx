@@ -12,7 +12,7 @@ import { planLevel } from "../utils/nutrition.js";
 import { computeAdaptive } from "../utils/adaptive.js";
 
 function wIcon(code){return code===0?"☀️":code<=3?"⛅":code<=48?"🌫️":code<=65?"🌧️":code<=77?"❄️":code<=82?"🌦️":"⛈️";}
-function calcStreak(entries){var s=0,d=new Date();d.setHours(0,0,0,0);while(true){var k=d.toDateString();if(entries&&entries[k]&&entries[k].done){s++;d.setDate(d.getDate()-1);}else break;}return s;}
+import { calcStreakFragile } from "../utils/streak.js";
 
 export function HomeScreen(p){
   var [weather,setWeather]=useState(null);
@@ -112,7 +112,9 @@ export function HomeScreen(p){
   var isTaper=curWeek&&curWeek.phase==="taper";
 
   var raceProgress=p.race&&planWeeks.length>0?Math.max(2,Math.min(100,Math.round((1-raceWeeks/planWeeks.length)*100))):0;
-  var streak=calcStreak(p.entries);
+  var _streakInfo=calcStreakFragile(p.entries,planWeeks,(p.gamification&&p.gamification.freezes!=null)?p.gamification.freezes:2);
+  var streak=_streakInfo.streak;
+  var freezesRemaining=_streakInfo.freezesRemaining;
 
   // Race day detection
   var raceDay=p.race&&p.race.date&&new Date(p.race.date).toDateString()===new Date().toDateString();
@@ -189,6 +191,11 @@ export function HomeScreen(p){
             <span style={{fontSize:13}}>{level.emoji}</span>
             <span style={{fontSize:15,fontWeight:800,color:YE,lineHeight:1}}>{streak}</span>
             <span style={{fontSize:11,color:MUT}}>j 🔥</span>
+            {freezesRemaining>0&&(
+              <span title={freezesRemaining+" freeze"+(freezesRemaining>1?"s":"")+" — sauve ta streak en cas de jour manqué"} style={{fontSize:11,marginLeft:2,opacity:0.85}}>
+                {"❄️".repeat(freezesRemaining)}
+              </span>
+            )}
           </div>
           <div style={{flex:1,height:4,background:"rgba(255,255,255,0.1)",borderRadius:4,overflow:"hidden"}}>
             <div style={{width:level.progress+"%",height:"100%",background:"linear-gradient(90deg,"+OR+"99,"+OR+")",borderRadius:4,transition:"width 0.8s ease"}}/>
