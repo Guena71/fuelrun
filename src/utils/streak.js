@@ -23,8 +23,8 @@ function getPlannedRestDays(planWeeks) {
 // Marche en arrière depuis aujourd'hui (ou hier si pas encore validé) :
 //   - séance validée    → streak++ continue
 //   - jour de repos     → skip (ni cassure ni count)
-//   - jour manqué + freeze dispo → consomme, streak++ continue
-//   - jour manqué + 0 freeze     → break
+//   - jour manqué APRÈS avoir trouvé au moins une séance + freeze dispo → consomme, streak++ continue
+//   - jour manqué AVANT toute séance trouvée → break (pas de streak active)
 //
 // Retourne { streak, freezesUsed, freezesRemaining }
 export function calcStreakFragile(entries, planWeeks, availableFreezes) {
@@ -32,24 +32,26 @@ export function calcStreakFragile(entries, planWeeks, availableFreezes) {
   var restDays = getPlannedRestDays(planWeeks);
   var s = 0;
   var freezesUsed = 0;
+  var foundFirstDone = false;
   var d = new Date(); d.setHours(0, 0, 0, 0);
-  // Si aujourd'hui pas encore validé, on démarre la marche depuis hier
-  // (sinon on afficherait 0 dès le matin alors que la streak est en cours)
   if (!(entries && entries[dayKey(d)] && entries[dayKey(d)].done)) {
     d.setDate(d.getDate() - 1);
   }
-  // Garde-fou : 365 jours max pour éviter boucle infinie
   for (var i = 0; i < 365; i++) {
     var k = dayKey(d);
     var ymd = ymdKey(d);
     if (entries && entries[k] && entries[k].done) {
       s++;
+      foundFirstDone = true;
     } else if (restDays.has(ymd)) {
       // rest planifié → on saute sans casser ni compter
-    } else if (freezesUsed < avail) {
+    } else if (foundFirstDone && freezesUsed < avail) {
+      // Gap à l'intérieur d'une streak active → on sauve avec un freeze
       freezesUsed++;
       s++;
     } else {
+      // soit pas de streak active (aucune séance trouvée en walk-back),
+      // soit plus de freezes → on s'arrête
       break;
     }
     d.setDate(d.getDate() - 1);
