@@ -306,9 +306,9 @@ export function HomeScreen(p){
             </div>
             {p.race&&planWeeks.length>0&&(
               <div style={{borderTop:"1px solid "+BORD,padding:"12px 16px"}}>
-                <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,marginBottom:8}}>
-                  <span style={{fontSize:16,fontWeight:700,color:raceCol,letterSpacing:"-0.2px",lineHeight:1.2}}>{p.race.name}</span>
-                  <span style={{fontSize:11,color:MUT,whiteSpace:"nowrap",flexShrink:0,paddingTop:3}}>{raceWeeks} sem. · {p.race.dist} km</span>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:8}}>
+                  <span style={{fontSize:18,fontWeight:800,color:raceCol,letterSpacing:"-0.3px",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0,flex:1}}>{p.race.name}</span>
+                  <span style={{fontSize:11,color:MUT,whiteSpace:"nowrap",flexShrink:0}}>{raceWeeks} sem. · {p.race.dist} km</span>
                 </div>
                 <div style={{height:3,background:raceCol+"18",borderRadius:3,overflow:"hidden"}}>
                   <div style={{width:raceProgress+"%",height:"100%",background:"linear-gradient(90deg,"+raceCol+"88,"+raceCol+")",borderRadius:3}}/>
@@ -324,7 +324,7 @@ export function HomeScreen(p){
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
               <div>
                 <div style={{fontSize:10,color:raceCol,fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:3}}>Objectif</div>
-                <div style={{fontSize:18,fontWeight:800,color:TXT,letterSpacing:"-0.3px",lineHeight:1.2,marginBottom:3}}>{p.race.name}</div>
+                <div style={{fontSize:18,fontWeight:800,color:TXT,letterSpacing:"-0.3px",marginBottom:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.race.name}</div>
                 <div style={{fontSize:11,color:SUB}}>{fmtS(new Date(p.race.date))} · {raceWeeks} sem.</div>
               </div>
               <div style={{fontSize:24,fontWeight:800,color:raceCol,flexShrink:0,marginLeft:12}}>{p.race.dist}<span style={{fontSize:10,color:MUT,fontWeight:400,marginLeft:2}}>km</span></div>
