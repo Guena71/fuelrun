@@ -19,21 +19,17 @@ function getPlannedRestDays(planWeeks) {
   return set;
 }
 
-// Calcule la streak avec freezes.
-// Marche en arrière depuis aujourd'hui (ou hier si pas encore validé) :
-//   - séance validée    → streak++ continue
-//   - jour de repos     → skip (ni cassure ni count)
-//   - jour manqué APRÈS avoir trouvé au moins une séance + freeze dispo → consomme, streak++ continue
-//   - jour manqué AVANT toute séance trouvée → break (pas de streak active)
+// Calcule la streak — consécutif strict (séances validées + rest planifiés).
+// Les freezes ne sont PAS auto-consommés ici : ils restent dans la banque de
+// l'utilisateur, visibles, prêts à être utilisés explicitement (Phase 2).
 //
-// Retourne { streak, freezesUsed, freezesRemaining }
+// Retourne { streak, freezesRemaining } où freezesRemaining = banque persistée.
 export function calcStreakFragile(entries, planWeeks, availableFreezes) {
   var avail = (availableFreezes == null) ? 2 : availableFreezes;
   var restDays = getPlannedRestDays(planWeeks);
   var s = 0;
-  var freezesUsed = 0;
-  var foundFirstDone = false;
   var d = new Date(); d.setHours(0, 0, 0, 0);
+  // Si aujourd'hui pas encore validé, on démarre la marche depuis hier
   if (!(entries && entries[dayKey(d)] && entries[dayKey(d)].done)) {
     d.setDate(d.getDate() - 1);
   }
@@ -42,24 +38,17 @@ export function calcStreakFragile(entries, planWeeks, availableFreezes) {
     var ymd = ymdKey(d);
     if (entries && entries[k] && entries[k].done) {
       s++;
-      foundFirstDone = true;
     } else if (restDays.has(ymd)) {
       // rest planifié → on saute sans casser ni compter
-    } else if (foundFirstDone && freezesUsed < avail) {
-      // Gap à l'intérieur d'une streak active → on sauve avec un freeze
-      freezesUsed++;
-      s++;
     } else {
-      // soit pas de streak active (aucune séance trouvée en walk-back),
-      // soit plus de freezes → on s'arrête
+      // gap non sauvé → fin de la streak
       break;
     }
     d.setDate(d.getDate() - 1);
   }
   return {
     streak: s,
-    freezesUsed: freezesUsed,
-    freezesRemaining: Math.max(0, avail - freezesUsed),
+    freezesRemaining: avail,
   };
 }
 
