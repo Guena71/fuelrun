@@ -31,6 +31,7 @@ export function SuiviScreen(p){
   var plan=p.race?buildPlan(p.race,p.profile||{}):null;
   var planWeeks=getPlanWeeks(plan);
   var todaySess=null;
+  // 1) match exact par date
   for(var wi=0;wi<planWeeks.length;wi++){
     for(var si=0;si<planWeeks[wi].sessions.length;si++){
       var s=planWeeks[wi].sessions[si];
@@ -38,6 +39,18 @@ export function SuiviScreen(p){
     }
     if(todaySess)break;
   }
+  // 2) fallback : renforcement de la semaine courante (sans date précise)
+  if(!todaySess){
+    var curWk=null;
+    for(var cwi=0;cwi<planWeeks.length;cwi++){if(planWeeks[cwi].isCurrent){curWk=planWeeks[cwi];break;}}
+    if(curWk){
+      for(var ssi=0;ssi<curWk.sessions.length;ssi++){
+        var ss=curWk.sessions[ssi];
+        if(ss.type==="strength"&&!ss.date){todaySess=ss;break;}
+      }
+    }
+  }
+  var isStrengthSess=todaySess&&todaySess.type==="strength";
 
   // Ajustement wellbeing
   var wpct=null;
@@ -64,12 +77,14 @@ export function SuiviScreen(p){
   }
 
   function saveVal(){
-    var km=parseFloat(valForm.km)||(todaySess?todaySess.km||5:5);
+    var km=isStrengthSess?0:(parseFloat(valForm.km)||(todaySess?todaySess.km||5:5));
     var totalMin=(parseInt(valForm.hours)||0)*60+(parseInt(valForm.min)||0);
     var prev=entries[todayKey]||{};
     var wasNotDone=!prev.done;
-    p.onSetEntries&&p.onSetEntries(function(e){return Object.assign({},e,{[todayKey]:Object.assign({},prev,{done:true,km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe})});});
-    if(wasNotDone)p.onAddSession&&p.onAddSession(km,todaySess||null,{km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe});
+    var entryPatch={done:true,km:String(km),min:totalMin>0?String(totalMin):undefined,rpe:valForm.rpe};
+    if(isStrengthSess)entryPatch.type="strength";
+    p.onSetEntries&&p.onSetEntries(function(e){return Object.assign({},e,{[todayKey]:Object.assign({},prev,entryPatch)});});
+    if(wasNotDone)p.onAddSession&&p.onAddSession(km,todaySess||null,entryPatch);
     else p.onShowToast&&p.onShowToast("Session enregistrée ✓");
     setSaving(true);
     if(document.activeElement)document.activeElement.blur();
@@ -301,13 +316,19 @@ export function SuiviScreen(p){
           </div>
           <div style={{overflowY:"auto",padding:"0 20px 16px",flex:1,minHeight:0}}>
             {adjNote&&<div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:14,padding:"7px 10px",borderRadius:8,background:RE+"15",border:"1px solid "+RE+"33"}}>⚠ {adjNote}</div>}
-            {!adjNote&&todaySess&&<div style={{fontSize:11,color:"#888",marginBottom:14}}>Prévu : {todaySess.km} km{todaySess.pace?" · "+todaySess.pace+"/km":""}</div>}
-            <div style={{marginBottom:16}}>
-              <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Distance (km)</div>
-              <input type="number" inputMode="decimal" min="0" step="0.1" placeholder={adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"km"}
-                value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}}
-                style={{width:"100%",background:"#252525",border:"1px solid "+(adjNote?"#7f1d1d":"#333"),borderRadius:10,padding:"11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
-            </div>
+            {!adjNote&&todaySess&&(
+              <div style={{fontSize:11,color:"#888",marginBottom:14}}>
+                Prévu : {isStrengthSess?(todaySess.duration||"Renforcement"):(todaySess.km+" km"+(todaySess.pace?" · "+todaySess.pace+"/km":""))}
+              </div>
+            )}
+            {!isStrengthSess&&(
+              <div style={{marginBottom:16}}>
+                <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Distance (km)</div>
+                <input type="number" inputMode="decimal" min="0" step="0.1" placeholder={adjKm!==null?String(adjKm):todaySess?String(todaySess.km||""):"km"}
+                  value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}}
+                  style={{width:"100%",background:"#252525",border:"1px solid "+(adjNote?"#7f1d1d":"#333"),borderRadius:10,padding:"11px 12px",color:"#f0f0f0",fontSize:15,fontWeight:600,outline:"none",boxSizing:"border-box",fontFamily:"inherit"}}/>
+              </div>
+            )}
             <div style={{marginBottom:16}}>
               <div style={{fontSize:11,color:"#888",marginBottom:6,fontWeight:600}}>Durée</div>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
