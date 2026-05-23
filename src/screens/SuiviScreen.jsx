@@ -39,14 +39,16 @@ export function SuiviScreen(p){
     }
     if(todaySess)break;
   }
-  // 2) fallback : renforcement de la semaine courante (sans date précise)
+  // 2) fallback : renforcement de la semaine courante (n'importe quel jour).
+  // Le builder assigne un jour précis mais le renforcement peut se faire
+  // n'importe quel jour libre de la semaine — on le surface donc en permanence.
   if(!todaySess){
     var curWk=null;
     for(var cwi=0;cwi<planWeeks.length;cwi++){if(planWeeks[cwi].isCurrent){curWk=planWeeks[cwi];break;}}
     if(curWk){
       for(var ssi=0;ssi<curWk.sessions.length;ssi++){
         var ss=curWk.sessions[ssi];
-        if(ss.type==="strength"&&!ss.date){todaySess=ss;break;}
+        if(ss.type==="strength"){todaySess=ss;break;}
       }
     }
   }
