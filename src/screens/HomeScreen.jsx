@@ -6,7 +6,7 @@ import { weeksUntil, fmtS, durStr } from "../utils/date.js";
 import { buildPlan, getPlanWeeks } from "../utils/plan.js";
 import { weatherAdvice } from "../utils/weather.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
-import { xpToLevel, getWeeklyContractKey, generateWeeklyChallenge, challengeProgress } from "../utils/gamification.js";
+import { getWeeklyContractKey, generateWeeklyChallenge, challengeProgress } from "../utils/gamification.js";
 import { shareChallenge, shareRun } from "../utils/share.js";
 import { planLevel } from "../utils/nutrition.js";
 import { computeAdaptive } from "../utils/adaptive.js";
@@ -21,8 +21,6 @@ export function HomeScreen(p){
   var [showWeather,setShowWeather]=useState(false);
   var [raceDayExpanded,setRaceDayExpanded]=useState(false);
   var [showProMetrics,setShowProMetrics]=useState(false);
-  var gam=p.gamification||{xp:0,badges:[],contractsKept:0,bossKills:0};
-  var level=xpToLevel(gam.xp||0);
   var weekKey=getWeeklyContractKey();
   var challenge=generateWeeklyChallenge(p.profile||{},weekKey);
   var chalDone=challengeProgress(p.entries||{},weekKey,challenge);
@@ -113,9 +111,7 @@ export function HomeScreen(p){
   var isTaper=curWeek&&curWeek.phase==="taper";
 
   var raceProgress=p.race&&planWeeks.length>0?Math.max(2,Math.min(100,Math.round((1-raceWeeks/planWeeks.length)*100))):0;
-  var _streakInfo=calcStreakFragile(p.entries,planWeeks,(p.gamification&&p.gamification.freezes!=null)?p.gamification.freezes:2);
-  var streak=_streakInfo.streak;
-  var freezesRemaining=_streakInfo.freezesRemaining;
+  var streak=calcStreakFragile(p.entries,planWeeks,(p.gamification&&p.gamification.freezes!=null)?p.gamification.freezes:2).streak;
   var memoryInsight=pickInsight(p.entries,nextSess);
 
   // Race day detection
@@ -187,23 +183,13 @@ export function HomeScreen(p){
           {isTaper&&<span style={{fontSize:10,fontWeight:700,color:YE,background:YE+"18",border:"1px solid "+YE+"44",borderRadius:20,padding:"3px 10px",letterSpacing:0.5}}>🎯 Affûtage</span>}
         </div>
 
-        {/* Streak + XP bar */}
-        <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <div style={{display:"flex",alignItems:"center",gap:5,flexShrink:0}}>
-            <span style={{fontSize:13}}>{level.emoji}</span>
+        {/* Streak compact */}
+        {streak>0&&(
+          <div style={{display:"flex",alignItems:"center",gap:5}}>
             <span style={{fontSize:15,fontWeight:800,color:YE,lineHeight:1}}>{streak}</span>
             <span style={{fontSize:11,color:MUT}}>j 🔥</span>
-            {freezesRemaining>0&&(
-              <span title={freezesRemaining+" freeze"+(freezesRemaining>1?"s":"")+" — sauve ta streak en cas de jour manqué"} style={{fontSize:14,marginLeft:4,filter:"drop-shadow(0 0 2px #38BDF8)"}}>
-                {"❄️".repeat(freezesRemaining)}
-              </span>
-            )}
           </div>
-          <div style={{flex:1,height:4,background:"rgba(255,255,255,0.1)",borderRadius:4,overflow:"hidden"}}>
-            <div style={{width:level.progress+"%",height:"100%",background:"linear-gradient(90deg,"+OR+"99,"+OR+")",borderRadius:4,transition:"width 0.8s ease"}}/>
-          </div>
-          <span style={{fontSize:11,color:OR,fontWeight:600,whiteSpace:"nowrap"}}>{level.xp}{level.nextXP?" / "+level.nextXP:""} pts</span>
-        </div>
+        )}
       </div>
 
       <div style={{padding:"16px 16px 0"}}>
