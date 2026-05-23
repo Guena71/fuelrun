@@ -11,6 +11,7 @@ import { shareChallenge, shareRun } from "../utils/share.js";
 import { planLevel } from "../utils/nutrition.js";
 import { computeAdaptive } from "../utils/adaptive.js";
 import { calcStreakFragile } from "../utils/streak.js";
+import { pickInsight } from "../utils/memory.js";
 
 function wIcon(code){return code===0?"☀️":code<=3?"⛅":code<=48?"🌫️":code<=65?"🌧️":code<=77?"❄️":code<=82?"🌦️":"⛈️";}
 
@@ -115,6 +116,7 @@ export function HomeScreen(p){
   var _streakInfo=calcStreakFragile(p.entries,planWeeks,(p.gamification&&p.gamification.freezes!=null)?p.gamification.freezes:2);
   var streak=_streakInfo.streak;
   var freezesRemaining=_streakInfo.freezesRemaining;
+  var memoryInsight=pickInsight(p.entries,nextSess);
 
   // Race day detection
   var raceDay=p.race&&p.race.date&&new Date(p.race.date).toDateString()===new Date().toDateString();
@@ -249,6 +251,20 @@ export function HomeScreen(p){
             </div>
           </div>
         )}
+
+        {/* ── Insight coach à mémoire ──────────────────── */}
+        {memoryInsight&&nextSess&&(function(){
+          var toneColor=memoryInsight.tone==="warn"?RE:memoryInsight.tone==="good"?GR:memoryInsight.tone==="soft"?BL:OR;
+          return (
+            <div style={{borderRadius:14,background:SURF,border:"1px solid "+toneColor+"33",marginBottom:12,padding:"12px 14px",display:"flex",gap:10,alignItems:"flex-start"}}>
+              <span style={{fontSize:20,lineHeight:1,flexShrink:0,marginTop:1}}>{memoryInsight.icon}</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:9,fontWeight:700,color:toneColor,textTransform:"uppercase",letterSpacing:1,marginBottom:3}}>Ce que je sais de toi</div>
+                <div style={{fontSize:13,color:TXT,lineHeight:1.4}}>{memoryInsight.text}</div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ── Séance du jour (HERO) ──────────────────── */}
         {nextSess&&(
