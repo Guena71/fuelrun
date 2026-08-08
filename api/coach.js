@@ -1,5 +1,8 @@
 // Coach IA — proxy Mistral avec vérification Firebase + rate-limit serveur
-// Variables : MISTRAL_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID
+// Variables : MISTRAL_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT
+
+import { getAdminToken } from "./_firestore.js";
+import { checkRateLimit } from "./_ratelimit.js";
 
 const LIMITS = { gratuit: 7, essential: 30 }; // pro = illimité
 
@@ -27,10 +30,10 @@ async function getUserPlan(uid, idToken) {
   } catch { return "gratuit"; }
 }
 
-async function getDailyCount(uid) {
+async function getDailyCount(uid, adminToken) {
   try {
     const r = await fetch(`${fsBase()}/coach_daily/${uid}`, {
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
     });
     if (!r.ok) return { date: "", count: 0 };
     const doc = await r.json();
@@ -41,11 +44,11 @@ async function getDailyCount(uid) {
   } catch { return { date: "", count: 0 }; }
 }
 
-async function setDailyCount(uid, date, count) {
+async function setDailyCount(uid, date, count, adminToken) {
   try {
     await fetch(`${fsBase()}/coach_daily/${uid}`, {
       method:  "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
       body: JSON.stringify({
         fields: {
           date:  { stringValue: date },
@@ -66,6 +69,9 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
+  // Rate-limit IP : 30 requêtes/minute (en plus du rate-limit par UID/plan plus bas)
+  if (!checkRateLimit(req, res, { key: "coach", windowMs: 60_000, max: 30 })) return;
+
   const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
   if (!idToken) return res.status(401).json({ error: "Non authentifié" });
   const uid = await verifyToken(idToken);
@@ -80,13 +86,16 @@ export default async function handler(req, res) {
 
   if (maxMsg !== Infinity) {
     const today = new Date().toISOString().slice(0, 10);
-    const daily = await getDailyCount(uid);
-    const count = daily.date === today ? daily.count : 0;
-    if (count >= maxMsg) {
-      return res.status(429).json({ error: "Limite journalière atteinte", limit: maxMsg });
+    const adminToken = await getAdminToken();
+    if (adminToken) {
+      const daily = await getDailyCount(uid, adminToken);
+      const count = daily.date === today ? daily.count : 0;
+      if (count >= maxMsg) {
+        return res.status(429).json({ error: "Limite journalière atteinte", limit: maxMsg });
+      }
+      // Incrémenter en background (non bloquant)
+      setDailyCount(uid, today, count + 1, adminToken);
     }
-    // Incrémenter en background (non bloquant)
-    setDailyCount(uid, today, count + 1);
   }
 
   const { messages, system } = req.body || {};
@@ -95,6 +104,14 @@ export default async function handler(req, res) {
   }
   // Limiter la taille des messages pour éviter les abus
   if (messages.length > 50) return res.status(400).json({ error: "Trop de messages" });
+  // Limite par message (8 KB) pour éviter l'injection de prompts massifs / DoS
+  for (const m of messages) {
+    if (typeof m?.content !== "string") return res.status(400).json({ error: "Message invalide" });
+    if (m.content.length > 8000) return res.status(400).json({ error: "Message trop long" });
+  }
+  if (system && (typeof system !== "string" || system.length > 20000)) {
+    return res.status(400).json({ error: "System prompt invalide" });
+  }
 
   const payload = {
     model: "mistral-small-latest",

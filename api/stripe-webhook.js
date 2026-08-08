@@ -3,28 +3,38 @@
 
 import crypto from "crypto";
 import { sendEmail, templates } from "./_email.js";
-import { getUserByUid } from "./_firestore.js";
+import { getUserByUid, getAdminToken } from "./_firestore.js";
 
 function verifyStripeSignature(rawBody, signature, secret) {
+  if (!signature || !secret) return false;
   const parts = Object.fromEntries(signature.split(",").map(p => p.split("=")));
+  if (!parts.t || !parts.v1) return false;
+  // Anti-replay : reject signatures plus vieilles que 5 minutes
+  const ts = parseInt(parts.t, 10);
+  if (!ts || Math.abs(Date.now() / 1000 - ts) > 300) return false;
   const payload = parts.t + "." + rawBody;
   const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-  return expected === parts.v1;
+  // Comparaison timing-safe pour éviter les attaques par mesure de temps
+  try {
+    const a = Buffer.from(expected, "hex");
+    const b = Buffer.from(parts.v1, "hex");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch { return false; }
 }
 
 const PLAN_LEVEL = { gratuit: 0, essential: 1, pro: 2 };
 
 async function updatePlan(uid, plan, preventDowngrade = false) {
   const projectId = process.env.FIREBASE_PROJECT_ID;
-  const apiKey    = process.env.FIREBASE_API_KEY;
-  // Lire d'abord le profil existant pour ne pas écraser les autres champs
-  const base = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}?key=${apiKey}`;
-  const getRes = await fetch(base);
+  // Service account requis pour ne PAS dépendre des règles Firestore qui doivent
+  // bloquer toute écriture non-authentifiée sur users/{uid}.
+  const adminToken = await getAdminToken();
+  if (!adminToken) { console.error("FIREBASE_SERVICE_ACCOUNT manquant"); return; }
+  const base = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}`;
+  const getRes = await fetch(base, { headers: { Authorization: "Bearer " + adminToken } });
   if(!getRes.ok){ console.error("Firestore GET failed",getRes.status,await getRes.text()); return; }
   const doc = await getRes.json();
-  // Reconstruire le profil avec le nouveau plan
   const existingProfile = doc.fields?.profile?.mapValue?.fields || {};
-  // Pour les abonnements actifs, ne jamais rétrograder (cas de plusieurs abonnements en mode test)
   if (preventDowngrade) {
     const currentPlan = existingProfile?.plan?.stringValue || "gratuit";
     if ((PLAN_LEVEL[plan] || 0) < (PLAN_LEVEL[currentPlan] || 0)) {
@@ -33,10 +43,10 @@ async function updatePlan(uid, plan, preventDowngrade = false) {
     }
   }
   const updatedFields = Object.assign({}, existingProfile, { plan: { stringValue: plan } });
-  const patchUrl = `${base}&updateMask.fieldPaths=profile`;
+  const patchUrl = `${base}?updateMask.fieldPaths=profile`;
   const patchRes = await fetch(patchUrl, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
     body: JSON.stringify({
       fields: Object.assign({}, doc.fields||{}, {
         profile: { mapValue: { fields: updatedFields } }
@@ -64,11 +74,12 @@ export default async function handler(req, res) {
   const event = JSON.parse(rawBody);
 
   // ── Idempotency : ignorer les événements déjà traités ──────────────────────
+  const adminToken = await getAdminToken();
+  if (!adminToken) { console.error("FIREBASE_SERVICE_ACCOUNT manquant"); return res.status(500).json({ error: "Config manquante" }); }
   try {
     const projectId = process.env.FIREBASE_PROJECT_ID;
-    const apiKey    = process.env.FIREBASE_API_KEY;
-    const evUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/webhook_events/${event.id}?key=${apiKey}`;
-    const evGet = await fetch(evUrl);
+    const evUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/webhook_events/${event.id}`;
+    const evGet = await fetch(evUrl, { headers: { Authorization: "Bearer " + adminToken } });
     if (evGet.ok) {
       const evDoc = await evGet.json();
       if (evDoc.fields?.processed?.booleanValue) {
@@ -76,10 +87,9 @@ export default async function handler(req, res) {
         return res.status(200).json({ received: true, duplicate: true });
       }
     }
-    // Marquer comme traité immédiatement
-    fetch(evUrl.split("?")[0] + `?updateMask.fieldPaths=processed&updateMask.fieldPaths=type&updateMask.fieldPaths=ts&key=${apiKey}`, {
+    fetch(evUrl + `?updateMask.fieldPaths=processed&updateMask.fieldPaths=type&updateMask.fieldPaths=ts`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
       body: JSON.stringify({ fields: {
         processed: { booleanValue: true },
         type:      { stringValue: event.type },
@@ -105,7 +115,7 @@ export default async function handler(req, res) {
             await sendEmail({
               to: user.email,
               subject: `Ton abonnement FuelRun ${plan} est activé 🎉`,
-              html: templates.subscription({ name: user.name, plan }),
+              html: templates.subscription({ name: user.name, sex: user.sex, plan }),
             });
           }
         } catch (e) { console.error("Email abonnement:", e.message); }

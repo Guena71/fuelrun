@@ -3,6 +3,8 @@
 // Body { portal:true, uid } → portail ; { syncplan:true, uid } → vérif plan
 // Variables : STRIPE_SECRET_KEY, STRIPE_PRICE_ESSENTIAL, STRIPE_PRICE_PRO, FIREBASE_API_KEY
 
+import { checkRateLimit } from "./_ratelimit.js";
+
 const PLAN_LEVEL = { gratuit: 0, essential: 1, pro: 2 };
 const VALID_STATUS = ["active", "trialing"];
 
@@ -16,17 +18,21 @@ async function verifyToken(idToken) {
   return d.users?.[0]?.localId || null;
 }
 
-// Trouve l'abonnement actif d'un utilisateur (par metadata uid, puis par client_reference_id)
+// Trouve l'abonnement actif d'un utilisateur. Utilise Stripe Search API qui supporte
+// les filtres metadata (contrairement à `list?metadata[k]=v` qui les ignore silencieusement).
 async function findActiveSub(uid, stripeKey) {
-  const subRes = await fetch(
-    `https://api.stripe.com/v1/subscriptions?metadata[uid]=${encodeURIComponent(uid)}&limit=10`,
+  // 1. Recherche par metadata.uid (Stripe Search API)
+  const escaped = uid.replace(/"/g, '\\"');
+  const query = `metadata["uid"]:"${escaped}"`;
+  const searchRes = await fetch(
+    `https://api.stripe.com/v1/subscriptions/search?query=${encodeURIComponent(query)}&limit=10`,
     { headers: { Authorization: "Bearer " + stripeKey } }
   );
-  const subData = await subRes.json();
-  let sub = subData.data?.find(s => VALID_STATUS.includes(s.status)) || null;
+  const searchData = await searchRes.json();
+  let sub = searchData.data?.find(s => VALID_STATUS.includes(s.status)) || null;
   if (sub) return sub;
 
-  // Fallback : cherche via sessions de checkout (client_reference_id)
+  // 2. Fallback : sessions de checkout avec client_reference_id
   const sessRes = await fetch(
     `https://api.stripe.com/v1/checkout/sessions?client_reference_id=${encodeURIComponent(uid)}&limit=10`,
     { headers: { Authorization: "Bearer " + stripeKey } }
@@ -35,6 +41,7 @@ async function findActiveSub(uid, stripeKey) {
   const customerId = sessData.data?.find(s => s.customer)?.customer;
   if (!customerId) return null;
 
+  // 3. Liste tous les abonnements de ce customer
   const custSubRes = await fetch(
     `https://api.stripe.com/v1/subscriptions?customer=${encodeURIComponent(customerId)}&limit=10`,
     { headers: { Authorization: "Bearer " + stripeKey } }
@@ -52,6 +59,8 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
+  if (!checkRateLimit(req, res, { key: "checkout", windowMs: 60_000, max: 15 })) return;
+
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (!stripeKey) return res.status(500).json({ error: "Stripe non configuré" });
 
@@ -61,10 +70,9 @@ export default async function handler(req, res) {
   // ── Mode syncplan ──────────────────────────────────────────────────────────
   if (syncplan) {
     const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
-    if (idToken) {
-      const tokenUid = await verifyToken(idToken);
-      if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
-    }
+    if (!idToken) return res.status(401).json({ error: "Non authentifié" });
+    const tokenUid = await verifyToken(idToken);
+    if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
     try {
       const activeSub = await findActiveSub(uid, stripeKey);
       if (!activeSub) return res.status(200).json({ plan: "gratuit" });
@@ -78,15 +86,14 @@ export default async function handler(req, res) {
     }
   }
 
-  const base = allowed.includes(origin) ? origin : "https://fuelrun.vercel.app";
+  const base = allowed.includes(origin) ? origin : "https://fuelrun.fr";
 
   // ── Mode cancel (résiliation abonnement) ───────────────────────────────────
   if (cancel) {
     const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
-    if (idToken) {
-      const tokenUid = await verifyToken(idToken);
-      if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
-    }
+    if (!idToken) return res.status(401).json({ error: "Non authentifié" });
+    const tokenUid = await verifyToken(idToken);
+    if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
     try {
       const activeSub = await findActiveSub(uid, stripeKey);
       if (!activeSub) return res.status(404).json({ error: "Aucun abonnement actif trouvé" });
@@ -107,15 +114,16 @@ export default async function handler(req, res) {
   // ── Mode portail ───────────────────────────────────────────────────────────
   if (portal) {
     const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
-    if (idToken) {
-      const tokenUid = await verifyToken(idToken);
-      if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
-    }
+    if (!idToken) return res.status(401).json({ error: "Non authentifié" });
+    const tokenUid = await verifyToken(idToken);
+    if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
     const { email } = req.body || {};
     try {
       let customerId = null;
+      // Stripe Search API pour filtrer par metadata.uid (la liste classique ignore les metadata filters)
+      const escaped = uid.replace(/"/g, '\\"');
       const subRes = await fetch(
-        `https://api.stripe.com/v1/subscriptions?metadata[uid]=${encodeURIComponent(uid)}&limit=10&status=all`,
+        `https://api.stripe.com/v1/subscriptions/search?query=${encodeURIComponent(`metadata["uid"]:"${escaped}"`)}&limit=10`,
         { headers: { Authorization: "Bearer " + stripeKey } }
       );
       const subData = await subRes.json();
@@ -157,10 +165,9 @@ export default async function handler(req, res) {
   // ── Mode checkout / upgrade — token obligatoire ────────────────────────────
   if (!plan) return res.status(400).json({ error: "plan requis" });
   const checkoutToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
-  if (checkoutToken) {
-    const tokenUid = await verifyToken(checkoutToken);
-    if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
-  }
+  if (!checkoutToken) return res.status(401).json({ error: "Non authentifié" });
+  const tokenUid = await verifyToken(checkoutToken);
+  if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
   const priceMap = {
     essential: process.env.STRIPE_PRICE_ESSENTIAL,
     pro:       process.env.STRIPE_PRICE_PRO,

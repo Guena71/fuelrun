@@ -2,6 +2,8 @@
 // Le paywall (semaines gratuites) est appliqué ici, pas dans le client
 // Variables d'environnement : FIREBASE_PROJECT_ID, FIREBASE_API_KEY
 
+import { checkRateLimit } from "./_ratelimit.js";
+
 const FREE_PLAN_WEEKS = 3;
 
 const DIST_BRACKETS = [10, 21, 42, 80, 999];
@@ -173,6 +175,8 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).end();
+
+  if (!checkRateLimit(req, res, { key: "gen-plan", windowMs: 60_000, max: 20 })) return;
 
   const { race, profile } = req.body || {};
   if (!race) return res.status(400).json({ error: "race required" });

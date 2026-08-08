@@ -26,7 +26,7 @@ export async function getAdminToken() {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth2:grant-type:jwt-bearer",
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion: jwt,
     }),
   });
@@ -66,6 +66,7 @@ export function parseUser(doc) {
     uid:           doc.name.split("/").pop(),
     email:         str(f.email),
     name:          str(pf.name) || "Champion",
+    sex:           str(pf.sex) || null, // "M" / "F" / null
     raceName:      str(rf.name),
     raceDate:      str(rf.date),
     raceDist:      num(rf.dist) || 42,
@@ -77,9 +78,11 @@ export function parseUser(doc) {
 
 export async function getUserByUid(uid) {
   const projectId = process.env.FIREBASE_PROJECT_ID;
-  const apiKey    = process.env.FIREBASE_API_KEY;
-  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}?key=${apiKey}`;
-  const r = await fetch(url);
+  // Service account — ne dépend pas des règles Firestore.
+  const adminToken = await getAdminToken();
+  if (!adminToken) return null;
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}`;
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + adminToken } });
   if (!r.ok) return null;
   return parseUser(await r.json());
 }

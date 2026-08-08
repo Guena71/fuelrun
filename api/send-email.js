@@ -1,6 +1,7 @@
 // Endpoint client → déclenche les emails transactionnels (bienvenue)
 // Requiert un token Firebase valide dans Authorization: Bearer <token>
 import { sendEmail, templates } from "./_email.js";
+import { checkRateLimit } from "./_ratelimit.js";
 
 const FS_BASE = () =>
   `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
@@ -44,12 +45,14 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).end();
 
+  if (!checkRateLimit(req, res, { key: "send-email", windowMs: 60_000, max: 5 })) return;
+
   const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
   if (!idToken) return res.status(401).json({ error: "Non authentifié" });
   const fbUser = await verifyToken(idToken);
   if (!fbUser) return res.status(401).json({ error: "Token invalide" });
 
-  const { type, name } = req.body || {};
+  const { type, name, sex } = req.body || {};
 
   try {
     if (type === "welcome") {
@@ -60,7 +63,7 @@ export default async function handler(req, res) {
       await sendEmail({
         to:      fbUser.email,
         subject: "Bienvenue sur FuelRun ⚡",
-        html:    templates.welcome({ name: name || fbUser.displayName || "Champion" }),
+        html:    templates.welcome({ name: name || fbUser.displayName || "Champion", sex: sex || null }),
       });
       await setWelcomeSent(fbUser.localId, idToken);
       return res.status(200).json({ ok: true });

@@ -60,12 +60,20 @@ export default async function handler(req, res) {
   if (!uid) return res.status(401).json({ error: "Token invalide" });
 
   const doc = await fsGet(`users/${uid}`, idToken);
-  const sf  = doc?.fields?.strava?.mapValue?.fields;
+  // Format actuel : users/{uid}.strava (server-side, tokens chiffrés)
+  // Format legacy : users/{uid}.profile.strava (client-side, tokens en clair) — pour les anciens comptes
+  let sf = doc?.fields?.strava?.mapValue?.fields;
+  let isLegacy = false;
+  if (!sf) {
+    sf = doc?.fields?.profile?.mapValue?.fields?.strava?.mapValue?.fields;
+    isLegacy = !!sf;
+  }
   if (!sf) return res.status(404).json({ error: "Strava non connecté" });
 
   let accessToken  = decrypt(fsStr(sf.accessToken));
   let refreshToken = decrypt(fsStr(sf.refreshToken));
   let expiresAt    = fsInt(sf.expiresAt) || 0;
+  if (!accessToken || !refreshToken) return res.status(404).json({ error: "Tokens Strava manquants — reconnecte Strava" });
 
   // Rafraîchir le token si expiré
   if (Date.now() / 1000 > expiresAt - 60) {
@@ -81,27 +89,31 @@ export default async function handler(req, res) {
         }),
       });
       const refreshed = await r.json();
-      if (refreshed.access_token) {
-        accessToken  = refreshed.access_token;
-        refreshToken = refreshed.refresh_token;
-        expiresAt    = refreshed.expires_at;
-        await fsPatch(`users/${uid}`, {
-          strava: {
-            mapValue: {
-              fields: {
-                accessToken:  { stringValue: encrypt(accessToken) },
-                refreshToken: { stringValue: encrypt(refreshToken) },
-                expiresAt:    { integerValue: String(expiresAt) },
-                athleteId:    sf.athleteId,
-                athleteName:  sf.athleteName,
-              },
+      if (!refreshed.access_token) {
+        // Refresh token invalide/expiré → l'utilisateur doit reconnecter Strava
+        console.error("Strava refresh returned no token:", JSON.stringify(refreshed));
+        return res.status(401).json({ error: "Connexion Strava expirée — reconnecte Strava dans Profil", needsReconnect: true });
+      }
+      accessToken  = refreshed.access_token;
+      refreshToken = refreshed.refresh_token;
+      expiresAt    = refreshed.expires_at;
+      await fsPatch(`users/${uid}`, {
+        strava: {
+          mapValue: {
+            fields: {
+              accessToken:  { stringValue: encrypt(accessToken) },
+              refreshToken: { stringValue: encrypt(refreshToken) },
+              expiresAt:    { integerValue: String(expiresAt) },
+              athleteId:    sf.athleteId,
+              athleteName:  sf.athleteName,
             },
           },
-        }, idToken);
-      }
+        },
+      }, idToken);
+      if (isLegacy) console.log("Strava tokens migrated from legacy profile.strava for uid:", uid);
     } catch (e) {
       console.error("Strava token refresh failed:", e.message);
-      return res.status(502).json({ error: "Impossible de rafraîchir le token Strava" });
+      return res.status(502).json({ error: "Impossible de rafraîchir le token Strava : "+e.message });
     }
   }
 
@@ -110,7 +122,14 @@ export default async function handler(req, res) {
       "https://www.strava.com/api/v3/athlete/activities?per_page=10&page=1",
       { headers: { Authorization: "Bearer " + accessToken } }
     );
-    if (!r.ok) return res.status(r.status).json({ error: "Erreur API Strava" });
+    if (!r.ok) {
+      let body = "";
+      try { body = JSON.stringify(await r.json()); } catch {}
+      console.error("Strava API error", r.status, body);
+      // 401 = token invalide → demander reconnexion
+      if (r.status === 401) return res.status(401).json({ error: "Token Strava invalide — reconnecte Strava dans Profil", needsReconnect: true });
+      return res.status(r.status).json({ error: "Erreur API Strava ("+r.status+")" });
+    }
     const activities = await r.json();
 
     const runs = activities
