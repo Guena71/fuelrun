@@ -37,7 +37,7 @@ export var PLANS=[
       "Coach illimité 24h/24",
       "Calibration de tes allures de course (méthode scientifique)",
       "Stratégie de course et temps de passage",
-      "Analyse IA automatique après chaque séance",
+      "Analyse automatique après chaque séance",
       "Recettes et plans repas sur-mesure",
     ],
     cta:"Essayer 14 jours gratuit"

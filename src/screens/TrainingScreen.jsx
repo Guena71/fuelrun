@@ -35,6 +35,9 @@ export function TrainingScreen(p){
   var [valForm,setValForm]=useState({km:"",min:"",rpe:5});
   var [saving,setSaving]=useState(false);
   var savedScroll=useRef(0);
+  var lastValidateSessRef=useRef(null);
+  if(validateSess)lastValidateSessRef.current=validateSess;
+  var modalSess=validateSess||lastValidateSessRef.current;
   useEffect(function(){
     if(validateSess){
       var el=document.getElementById("main-scroll");
@@ -55,28 +58,38 @@ export function TrainingScreen(p){
     }
   },[validateSess]);
   function closeValidateModal(){
-    if(document.activeElement)document.activeElement.blur();
     setValidateSess(null);
-    requestAnimationFrame(function(){
-      var el=document.getElementById("main-scroll");
-      if(el)el.scrollTop=savedScroll.current;
-    });
+    requestAnimationFrame(function(){if(document.activeElement)document.activeElement.blur();});
   }
   function saveValidation(){
     if(!validateSess||!validateSess.date)return;
-    var km=parseFloat(valForm.km)||validateSess.km;
+    var isStrength=validateSess.type==="strength";
+    // Garde-fou : une séance ne peut pas être validée avant sa date
+    // (renforcement excepté : étalé sur toute la semaine)
+    if(!isStrength){
+      var sd=new Date(validateSess.date);sd.setHours(0,0,0,0);
+      var td=new Date();td.setHours(0,0,0,0);
+      if(sd>td){
+        p.onShowToast&&p.onShowToast("Cette séance ne peut être validée qu'à partir du jour J","err");
+        setValidateSess(null);
+        return;
+      }
+    }
+    // Renforcement : pas de distance (km=0), seule la durée et le RPE comptent
+    var km=isStrength?0:(parseFloat(valForm.km)||validateSess.km);
     var min=valForm.min?parseFloat(valForm.min):null;
     var dateKey=validateSess.date.toDateString();
-    p.onSetEntries&&p.onSetEntries(function(prev){return Object.assign({},prev,{[dateKey]:Object.assign({},prev[dateKey]||{},{done:true,km:String(km),min:min?String(min):undefined,rpe:valForm.rpe})});});
-    p.onAddSession&&p.onAddSession(km,validateSess,{km:String(km),min:min?String(min):undefined,rpe:valForm.rpe});
+    var wasNotDone=!p.entries||!p.entries[dateKey]||!p.entries[dateKey].done;
+    var entry={done:true,km:isStrength?"0":String(km),min:min?String(min):undefined,rpe:valForm.rpe,type:isStrength?"strength":undefined};
+    p.onSetEntries&&p.onSetEntries(function(prev){return Object.assign({},prev,{[dateKey]:Object.assign({},prev[dateKey]||{},entry)});});
+    if(wasNotDone)p.onAddSession&&p.onAddSession(km,validateSess,entry);
+    else p.onShowToast&&p.onShowToast("Session enregistrée ✓");
     if(validateIsBoss&&p.onBossKill)p.onBossKill();
     setSaving(true);
-    if(document.activeElement)document.activeElement.blur();
     setTimeout(function(){
       setSaving(false);
       setValidateSess(null);
-      var el=document.getElementById("main-scroll");
-      if(el)el.scrollTop=savedScroll.current;
+      requestAnimationFrame(function(){if(document.activeElement)document.activeElement.blur();});
     },320);
   }
   var scrollRef=useRef(null);
@@ -405,33 +418,44 @@ export function TrainingScreen(p){
     {showStrategy&&<RaceStrategyModal race={p.race} onClose={function(){setShowStrategy(false);}}/>}
     {showStrategyUpgrade&&<UpgradeModal feature="Stratégie de course · Temps de passage" minPlanLabel="Pro" minPlanColor={OR} onClose={function(){setShowStrategyUpgrade(false);}} onUpgrade={function(){setShowStrategyUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     {showPlanUpgrade&&<UpgradeModal feature={"Plan complet · "+planWeeks.length+" semaines"} minPlanLabel="Essentiel" minPlanColor={BL} onClose={function(){setShowPlanUpgrade(false);}} onUpgrade={function(){setShowPlanUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
-    {validateSess&&createPortal(
-      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(0,0,0,0.75)"}} onClick={function(e){if(e.target===e.currentTarget)closeValidateModal();}}>
-        <div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column"}}>
+    {createPortal(
+      <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,zIndex:9000,overflow:"hidden",display:"flex",alignItems:"flex-end",justifyContent:"center",background:validateSess?"rgba(0,0,0,0.75)":"rgba(0,0,0,0)",transition:validateSess?"background 0.25s ease":"none",pointerEvents:validateSess?"auto":"none"}} onClick={function(e){if(e.target===e.currentTarget)closeValidateModal();}}>
+        {modalSess&&<div style={{background:SURF,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:430,maxHeight:"85vh",overflow:"hidden",display:"flex",flexDirection:"column",transform:validateSess?"translateY(0)":"translateY(105%)",transition:validateSess?"transform 0.25s ease":"none",willChange:"transform"}}>
           <div style={{padding:"20px 24px 0",flexShrink:0}}>
             <div style={{width:40,height:4,borderRadius:2,background:BORD,margin:"0 auto 16px"}}/>
             <div style={{fontSize:16,fontWeight:700,color:TXT,marginBottom:4}}>Valider la séance</div>
           </div>
           <div style={{overflowY:"auto",padding:"0 24px 12px",flex:1,minHeight:0}}>
             {(function(){
-              if(!validateSess||!p.wellbeing||!validateSess.date||validateSess.date.toDateString()!==new Date().toDateString())
-                return <div style={{fontSize:12,color:MUT,marginBottom:16}}>{validateSess.label} · planifié {validateSess.km} km{validateSess.pace?" à "+validateSess.pace+"/km":""}</div>;
+              var isStrength=modalSess.type==="strength";
+              var plannedTxt=isStrength
+                ?modalSess.label+(modalSess.duration?" · planifié "+modalSess.duration:"")
+                :modalSess.label+" · planifié "+modalSess.km+" km"+(modalSess.pace?" à "+modalSess.pace+"/km":"");
+              if(isStrength||!p.wellbeing||!modalSess.date||modalSess.date.toDateString()!==new Date().toDateString())
+                return <div style={{fontSize:12,color:MUT,marginBottom:16}}>{plannedTxt}</div>;
               var wt3=0;Object.values(p.wellbeing).forEach(function(v){wt3+=v;});var wp3=wt3/16;
-              if(wp3>=0.6)return <div style={{fontSize:12,color:MUT,marginBottom:16}}>{validateSess.label} · planifié {validateSess.km} km{validateSess.pace?" à "+validateSess.pace+"/km":""}</div>;
-              var adjK=Math.max(2,Math.round((validateSess.km||0)*(wp3<=0.4?0.3:0.7)));
+              if(wp3>=0.6)return <div style={{fontSize:12,color:MUT,marginBottom:16}}>{plannedTxt}</div>;
+              var adjK=Math.max(2,Math.round((modalSess.km||0)*(wp3<=0.4?0.3:0.7)));
               var adjMsg=wp3<=0.4?"Repos actif conseillé · "+adjK+" km max":"Allégée selon ton état · "+adjK+" km recommandés";
-              return(<><div style={{fontSize:12,color:MUT,marginBottom:8}}>{validateSess.label} · planifié {validateSess.km} km</div><div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:14,padding:"6px 10px",borderRadius:8,background:RE+"0e",border:"1px solid "+RE+"30"}}>⚠ {adjMsg}</div></>);
+              return(<><div style={{fontSize:12,color:MUT,marginBottom:8}}>{plannedTxt}</div><div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:14,padding:"6px 10px",borderRadius:8,background:RE+"0e",border:"1px solid "+RE+"30"}}>⚠ {adjMsg}</div></>);
             })()}
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
-              <div>
-                <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance réelle (km)</label>
-                <input value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" step="0.1" placeholder={String(validateSess.km)} style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"11px 12px",color:TXT,fontSize:15,fontWeight:600,outline:"none",fontFamily:"inherit"}}/>
-              </div>
-              <div>
+            {modalSess.type==="strength"?(
+              <div style={{marginBottom:16}}>
                 <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée réelle (min)</label>
-                <input value={valForm.min} onChange={function(e){setValForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" placeholder="60" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"11px 12px",color:TXT,fontSize:15,fontWeight:600,outline:"none",fontFamily:"inherit"}}/>
+                <input value={valForm.min} onChange={function(e){setValForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" placeholder="30" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"11px 12px",color:TXT,fontSize:15,fontWeight:600,outline:"none",fontFamily:"inherit"}}/>
               </div>
-            </div>
+            ):(
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+                <div>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Distance réelle (km)</label>
+                  <input value={valForm.km} onChange={function(e){setValForm(function(f){return Object.assign({},f,{km:e.target.value});});}} type="number" step="0.1" placeholder={String(modalSess.km)} style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"11px 12px",color:TXT,fontSize:15,fontWeight:600,outline:"none",fontFamily:"inherit"}}/>
+                </div>
+                <div>
+                  <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Durée réelle (min)</label>
+                  <input value={valForm.min} onChange={function(e){setValForm(function(f){return Object.assign({},f,{min:e.target.value});});}} type="number" placeholder="60" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"11px 12px",color:TXT,fontSize:15,fontWeight:600,outline:"none",fontFamily:"inherit"}}/>
+                </div>
+              </div>
+            )}
             <div style={{marginBottom:4}}>
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
                 <label style={{fontSize:12,color:MUT}}>Effort ressenti</label>
@@ -448,7 +472,7 @@ export function TrainingScreen(p){
             <Btn label="Annuler" onClick={closeValidateModal} variant="ghost" style={{flex:1}}/>
             <Btn label={saving?"Enregistrement…":"Enregistrer"} onClick={saveValidation} disabled={saving} style={{flex:2,opacity:saving?0.6:1}}/>
           </div>
-        </div>
+        </div>}
       </div>
     ,document.getElementById("modal-root")||document.body)}
 </>

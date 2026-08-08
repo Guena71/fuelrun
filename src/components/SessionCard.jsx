@@ -2,10 +2,9 @@ import { useState } from "react";
 import { SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { RECIPES } from "../data/meals.js";
 import { TYPE_COLORS } from "../data/training.js";
-import { calcNutrition, planLevel, getRecipesTrial, RECIPES_TRIAL_DAYS } from "../utils/nutrition.js";
+import { calcNutrition, planLevel } from "../utils/nutrition.js";
 import { sessionHydration } from "../utils/adaptive.js";
 import { durStr, fmtDuration } from "../utils/date.js";
-import { ls, lsSet } from "../utils/storage.js";
 import { Card } from "./ui.jsx";
 
 function paceStr(km,min){
@@ -44,20 +43,22 @@ export function SessionCard(p){
   var s=p.session;
   var [open,setOpen]=useState(p.isNext||false);
   var [nutOpen,setNutOpen]=useState(false);
-  var [saving,setSaving]=useState(false);
 
-  // Done state : priorité à l'entry (journal) si fournie, sinon localStorage
-  var entryDone=!!(p.entry&&p.entry.done);
-  var doneKey="fr_done_"+s.date;
-  var [localDone,setLocalDone]=useState(function(){return ls(doneKey,false);});
-  var done=p.entry!==undefined?entryDone:localDone;
+  // Done state : uniquement basé sur l'entry (Firestore, isolée par user).
+  // Pas de fallback localStorage : risque de fuite cross-user (clé non scopée).
+  var done=!!(p.entry&&p.entry.done);
+  // Une séance ne peut pas être validée avant sa date (sauf renforcement, étalé sur la semaine)
+  var isFuture=(function(){
+    if(!s.date||s.type==="strength")return false;
+    var sd=new Date(s.date);sd.setHours(0,0,0,0);
+    var td=new Date();td.setHours(0,0,0,0);
+    return sd>td;
+  })();
 
   function handleDone(e){
     e.stopPropagation();
-    if(saving||done)return;
-    if(p.onValidate){setSaving(true);p.onValidate(s);return;}
-    // fallback localStorage (si pas de onValidate)
-    var v=!localDone;setLocalDone(v);lsSet(doneKey,v);if(v&&p.isBoss&&p.onBossKill)p.onBossKill();
+    if(done||isFuture)return;
+    if(p.onValidate)p.onValidate(s);
   }
 
   var sc=TYPE_COLORS[s.type]||OR;
@@ -116,7 +117,7 @@ export function SessionCard(p){
             </div>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
-            <button onClick={handleDone} disabled={saving||done} style={{width:28,height:28,borderRadius:8,background:done?GR+"22":SURF2,border:"1px solid "+(done?GR:BORD),display:"flex",alignItems:"center",justifyContent:"center",cursor:done||saving?"default":"pointer",fontSize:12,color:done?GR:MUT,opacity:saving?0.5:1}}>{saving?"…":done?"✓":"○"}</button>
+            <button onClick={handleDone} disabled={done||isFuture} title={isFuture?"Séance à venir":""} style={{width:28,height:28,borderRadius:8,background:done?GR+"22":SURF2,border:"1px solid "+(done?GR:BORD),display:"flex",alignItems:"center",justifyContent:"center",cursor:done||isFuture?"default":"pointer",fontSize:12,color:done?GR:isFuture?BORD:MUT,opacity:isFuture?0.5:1}}>{done?"✓":isFuture?"⏳":"○"}</button>
             <div style={{width:24,height:24,borderRadius:8,background:SURF2,border:"1px solid "+BORD,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:SUB,transform:open?"rotate(180deg)":"rotate(0deg)"}}>▼</div>
           </div>
         </div>
@@ -168,17 +169,21 @@ export function SessionCard(p){
                 </div>}
               </div>
             )}
-            {/* Bouton Valider si pas encore fait */}
-            {!done&&p.onValidate&&s.type!=="race"&&(
-              <button onClick={function(){if(saving)return;setSaving(true);p.onValidate(s);}} disabled={saving} style={{width:"100%",marginBottom:12,padding:"10px",borderRadius:10,background:GR+"15",border:"1px solid "+GR+"44",color:GR,fontSize:13,fontWeight:600,cursor:saving?"default":"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6,opacity:saving?0.5:1}}>
-                {saving?"…":"✓ Valider avec mes vraies valeurs"}
+            {/* Bouton Valider si pas encore fait ET séance pas dans le futur */}
+            {!done&&p.onValidate&&s.type!=="race"&&!isFuture&&(
+              <button onClick={function(){p.onValidate(s);}} style={{width:"100%",marginBottom:12,padding:"10px",borderRadius:10,background:GR+"15",border:"1px solid "+GR+"44",color:GR,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                ✓ Valider avec mes vraies valeurs
               </button>
+            )}
+            {!done&&isFuture&&(
+              <div style={{width:"100%",marginBottom:12,padding:"10px",borderRadius:10,background:SURF2,border:"1px dashed "+BORD,color:MUT,fontSize:12,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                <span>⏳</span>Séance à venir · validable le jour J
+              </div>
             )}
 
             {(function(){
               var isPro=planLevel(p.profile)>=2;
-              var trial=isPro?{active:true,daysLeft:99}:getRecipesTrial();
-              var canSeeRecipes=isPro||trial.active;
+              var canSeeRecipes=isPro;
               var totalKcal=n.kcal||0;
               return(
                 <div style={{borderRadius:12,border:"1px solid "+BORD,overflow:"hidden"}}>
@@ -186,7 +191,6 @@ export function SessionCard(p){
                     <div style={{display:"flex",alignItems:"center",gap:10}}>
                       <span style={{fontSize:13}}>🥗</span>
                       <span style={{fontSize:12,fontWeight:600,color:TXT}}>Nutrition</span>
-                      {!isPro&&trial.active&&<span style={{fontSize:9,fontWeight:700,color:GR,background:GR+"18",padding:"2px 6px",borderRadius:5}}>Essai {trial.daysLeft}j</span>}
                     </div>
                     <div style={{display:"flex",alignItems:"center",gap:8}}>
                       <span style={{fontSize:12,fontWeight:700,color:OR}}>{totalKcal} kcal</span>
@@ -218,22 +222,16 @@ export function SessionCard(p){
                         );
                       })()}
                       {canSeeRecipes?(
-                        <>
-                          {!isPro&&<div style={{margin:"8px 12px 0",padding:"8px 12px",borderRadius:8,background:YE+"12",border:"1px solid "+YE+"33",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                            <span style={{fontSize:11,color:YE,fontWeight:600}}>⏳ Accès gratuit encore {trial.daysLeft} jour{trial.daysLeft>1?"s":""}</span>
-                            <span onClick={function(e){e.stopPropagation();p.onShowPricing&&p.onShowPricing();}} style={{fontSize:10,fontWeight:700,color:OR,cursor:"pointer",textDecoration:"underline"}}>Passer Pro</span>
-                          </div>}
-                          {(function(){var src=recipes.length>0?recipes.map(function(r){return{slot:r.slot,name:r.name,kcal:r.kcal,ingredients:r.ingredients,steps:r.steps};}):n.meals.map(function(m){return{slot:m.time,name:m.food,kcal:m.kcal,ingredients:null,steps:null};});var seen=new Set();return src.filter(function(row){if(seen.has(row.slot))return false;seen.add(row.slot);return true;});})().map(function(row,ri){
-                            return <RecipeRow key={ri} row={row}/>;
-                          })}
-                        </>
+                        (function(){var src=recipes.length>0?recipes.map(function(r){return{slot:r.slot,name:r.name,kcal:r.kcal,ingredients:r.ingredients,steps:r.steps};}):n.meals.map(function(m){return{slot:m.time,name:m.food,kcal:m.kcal,ingredients:null,steps:null};});var seen=new Set();return src.filter(function(row){if(seen.has(row.slot))return false;seen.add(row.slot);return true;});})().map(function(row,ri){
+                          return <RecipeRow key={ri} row={row}/>;
+                        })
                       ):(
                         <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{margin:"8px 12px 12px",padding:"12px 14px",borderRadius:10,background:OR+"10",border:"1px solid "+OR+"33",cursor:"pointer"}}>
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
                             <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:13}}>🔒</span><span style={{fontSize:12,fontWeight:600,color:TXT}}>Plan repas · Recettes détaillées</span></div>
                             <span style={{fontSize:10,fontWeight:700,color:OR,background:OR+"18",padding:"2px 8px",borderRadius:6}}>Pro →</span>
                           </div>
-                          <div style={{fontSize:11,color:MUT}}>Ton essai de {RECIPES_TRIAL_DAYS} jours est terminé. Passe en Pro pour garder l'accès.</div>
+                          <div style={{fontSize:11,color:MUT}}>Passe en Pro pour débloquer les recettes et plans repas sur-mesure.</div>
                         </div>
                       )}
                     </div>

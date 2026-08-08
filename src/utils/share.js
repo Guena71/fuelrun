@@ -1,5 +1,5 @@
 import { fmtDuration } from "./date.js";
-var APP_URL="https://fuelrun.vercel.app";
+var APP_URL="https://fuelrun.fr";
 
 export async function share(text){
   var payload={title:"FuelRun",text:text,url:APP_URL};

@@ -177,14 +177,26 @@ export function CoursesScreen(p){
         {showAdd?(
           <Card style={{padding:16,marginBottom:14}}>
             <div style={{fontSize:14,fontWeight:600,color:TXT,marginBottom:12}}>Ma course personnalisée</div>
-            <input value={n} onChange={function(e){setN(e.target.value);}} placeholder="Nom" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",marginBottom:8,fontFamily:"inherit"}}/>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
-              <input value={d} onChange={function(e){setD(e.target.value);}} type="number" placeholder="Distance km" style={{background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit"}}/>
-              <input value={dt} onChange={function(e){setDt(e.target.value);}} type="date" style={{background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",colorScheme:"dark",fontFamily:"inherit"}}/>
+            <div style={{marginBottom:10}}>
+              <label style={{fontSize:11,color:MUT,fontWeight:600,display:"block",marginBottom:4}}>Nom de la course</label>
+              <input value={n} onChange={function(e){setN(e.target.value);}} placeholder="Ex : Marathon de Paris" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit"}}/>
             </div>
-            <div style={{display:"flex",gap:8,marginBottom:12}}>
-              <Chip label="Route" active={tp==="route"} onClick={function(){setTp("route");}}/>
-              <Chip label="Trail" active={tp==="trail"} color={GR} onClick={function(){setTp("trail");}}/>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+              <div>
+                <label style={{fontSize:11,color:MUT,fontWeight:600,display:"block",marginBottom:4}}>Distance (km)</label>
+                <input value={d} onChange={function(e){setD(e.target.value);}} type="number" inputMode="decimal" placeholder="Ex : 42" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/>
+              </div>
+              <div>
+                <label style={{fontSize:11,color:MUT,fontWeight:600,display:"block",marginBottom:4}}>Date de la course</label>
+                <input value={dt} onChange={function(e){setDt(e.target.value);}} type="date" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:10,padding:"10px 12px",color:dt?TXT:MUT,fontSize:14,outline:"none",colorScheme:"dark",fontFamily:"inherit",boxSizing:"border-box"}}/>
+              </div>
+            </div>
+            <div style={{marginBottom:12}}>
+              <label style={{fontSize:11,color:MUT,fontWeight:600,display:"block",marginBottom:4}}>Type</label>
+              <div style={{display:"flex",gap:8}}>
+                <Chip label="Route" active={tp==="route"} onClick={function(){setTp("route");}}/>
+                <Chip label="Trail" active={tp==="trail"} color={GR} onClick={function(){setTp("trail");}}/>
+              </div>
             </div>
             <div style={{display:"flex",gap:8}}>
               <Btn label="Ajouter" onClick={addCustom} size="sm" disabled={!n||!d||!dt} style={{flex:1}}/>

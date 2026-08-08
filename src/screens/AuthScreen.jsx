@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { auth, analytics, googleProvider, appleProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, logEvent } from "../firebase.js";
+import { auth, analytics, googleProvider, appleProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, logEvent } from "../firebase.js";
 import { BG, SURF2, BORD, TXT, SUB, MUT, OR, RE } from "../data/constants.js";
 import { Btn } from "../components/ui.jsx";
 import { LogoBar } from "../components/HeroScreen.jsx";
@@ -16,31 +16,71 @@ export function AuthScreen(){
   var [legal,setLegal]=useState(null);
 
 
-  function handleEmail(){
-    if(!email.trim()||!password.trim()){setError("Remplis tous les champs.");return;}
-    setLoading(true);setError("");
-    var fn=isLogin?signInWithEmailAndPassword:createUserWithEmailAndPassword;
-    fn(auth,email,password).then(function(){
-      logEvent(analytics,isLogin?"login":"sign_up",{method:"email"});
-    }).catch(function(e){
-      var msg=e.code==="auth/email-already-in-use"?"Email déjà utilisé.":e.code==="auth/wrong-password"||e.code==="auth/invalid-credential"?"Mot de passe incorrect.":e.code==="auth/user-not-found"?"Compte introuvable.":e.code==="auth/weak-password"?"Mot de passe trop court (6 car. min).":"Erreur : "+e.message;
-      setError(msg);setLoading(false);
-    });
+  // Validation mot de passe : 8 caractères min, au moins 1 lettre + 1 chiffre
+  function passwordIssue(pwd){
+    if(pwd.length<8)return "Mot de passe trop court (8 caractères min).";
+    if(!/[A-Za-z]/.test(pwd))return "Le mot de passe doit contenir au moins une lettre.";
+    if(!/[0-9]/.test(pwd))return "Le mot de passe doit contenir au moins un chiffre.";
+    return null;
   }
 
-  function handleGoogle(){
+  function handleEmail(){
+    if(!email.trim()||!password.trim()){setError("Remplis tous les champs.");return;}
+    // Validation forte uniquement à l'inscription (les anciens comptes peuvent avoir un MDP court)
+    if(!isLogin){
+      var issue=passwordIssue(password);
+      if(issue){setError(issue);return;}
+    }
     setLoading(true);setError("");
-    signInWithPopup(auth,googleProvider).then(function(r){
-      logEvent(analytics,r.user.metadata.creationTime===r.user.metadata.lastSignInTime?"sign_up":"login",{method:"google"});
-    }).catch(function(e){setError(e.message);setLoading(false);});
+    var fn=isLogin?signInWithEmailAndPassword:createUserWithEmailAndPassword;
+    fn(auth,email,password).then(function(res){
+      logEvent(analytics,isLogin?"login":"sign_up",{method:"email"});
+      // Envoie l'email de vérification à la création du compte (sans actionCodeSettings :
+      // utilise la page Firebase par défaut, pas besoin de whitelist de domaine).
+      if(!isLogin&&res&&res.user){
+        sendEmailVerification(res.user).catch(function(e){
+          console.error("sendEmailVerification (signup) failed:",e.code,e.message);
+        });
+      }
+    }).catch(function(e){
+      // Messages génériques pour éviter l'énumération des comptes
+      var msg;
+      if(e.code==="auth/weak-password")msg="Mot de passe trop court (8 caractères min).";
+      else if(e.code==="auth/invalid-email")msg="E-mail invalide.";
+      else if(e.code==="auth/too-many-requests")msg="Trop de tentatives. Réessaie dans quelques minutes.";
+      else if(e.code==="auth/network-request-failed")msg="Erreur réseau, vérifie ta connexion.";
+      // Anti-énumération : on ne dit PAS si l'email existe ou non, ni si c'est le mdp qui est faux
+      else if(isLogin&&(e.code==="auth/wrong-password"||e.code==="auth/invalid-credential"||e.code==="auth/user-not-found"||e.code==="auth/invalid-login-credentials"))msg="E-mail ou mot de passe incorrect.";
+      else if(!isLogin&&e.code==="auth/email-already-in-use")msg="Cet e-mail ne peut pas être utilisé pour créer un compte.";
+      else msg="Une erreur est survenue, réessaie.";
+      setError(msg);setLoading(false);
+    });
   }
 
   var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
   var isPWA=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone;
 
+  function handleGoogle(){
+    setLoading(true);setError("");
+    signInWithPopup(auth,googleProvider).then(function(r){
+      logEvent(analytics,r.user.metadata.creationTime===r.user.metadata.lastSignInTime?"sign_up":"login",{method:"google"});
+    }).catch(function(e){
+      setLoading(false);
+      if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return;
+      if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
+        // Popup bloquée ou non supportée → fallback redirect (iOS PWA notamment)
+        signInWithRedirect(auth,googleProvider).catch(function(e2){
+          setError("Erreur Google : "+(e2.code||e2.message));
+        });
+        return;
+      }
+      setError("Erreur Google : "+(e.code||e.message));
+    });
+  }
+
   function handleApple(){
     if(isIOS&&isPWA){
-      setError("Apple Sign-In n'est pas disponible dans l'app installée sur iOS. Utilise l'e-mail ou ouvre fuelrun.vercel.app dans Safari.");
+      setError("Apple Sign-In n'est pas disponible dans l'app installée sur iOS. Utilise l'e-mail ou ouvre fuelrun.fr dans Safari.");
       return;
     }
     setLoading(true);setError("");
@@ -56,11 +96,16 @@ export function AuthScreen(){
   function handleForgot(){
     if(!email.trim()){setError("Entre ton e-mail ci-dessus.");return;}
     setLoading(true);setError("");
-    sendPasswordResetEmail(auth,email,{url:"https://fuelrun.vercel.app",handleCodeInApp:false}).then(function(){
+    sendPasswordResetEmail(auth,email,{url:"https://fuelrun.fr",handleCodeInApp:false}).then(function(){
       setForgotSent(true);setLoading(false);
     }).catch(function(e){
-      var msg=e.code==="auth/user-not-found"||e.code==="auth/invalid-email"?"Aucun compte avec cet e-mail.":"Erreur : "+e.message;
-      setError(msg);setLoading(false);
+      // Anti-énumération : on affiche le même écran "envoyé" même si le compte n'existe pas.
+      // Seules les erreurs techniques sont remontées.
+      if(e.code==="auth/user-not-found"||e.code==="auth/invalid-email"){
+        setForgotSent(true);setLoading(false);return;
+      }
+      if(e.code==="auth/too-many-requests"){setError("Trop de tentatives. Réessaie plus tard.");setLoading(false);return;}
+      setError("Une erreur est survenue, réessaie.");setLoading(false);
     });
   }
 
@@ -125,6 +170,7 @@ export function AuthScreen(){
         <div style={{marginBottom:4}}>
           <label style={{fontSize:12,color:MUT,display:"block",marginBottom:6}}>Mot de passe</label>
           <input value={password} onChange={function(e){setPassword(e.target.value);setError("");}} onKeyDown={function(e){if(e.key==="Enter")handleEmail();}} placeholder="••••••••" type="password" style={{width:"100%",background:SURF2,border:"1px solid "+BORD,borderRadius:12,padding:"13px 16px",color:TXT,fontSize:14,outline:"none",fontFamily:"inherit"}}/>
+          {!isLogin&&<div style={{fontSize:11,color:MUT,marginTop:6}}>8 caractères min · au moins 1 lettre et 1 chiffre</div>}
         </div>
         {isLogin?<div style={{textAlign:"right",marginBottom:error?8:16}}><span onClick={function(){setForgotMode(true);setForgotSent(false);setError("");}} style={{fontSize:12,color:OR,cursor:"pointer",fontWeight:500}}>Mot de passe oublié ?</span></div>:<div style={{marginBottom:error?8:16}}/>}
         {error?<div style={{fontSize:13,color:RE,marginBottom:16,padding:"10px 14px",borderRadius:10,background:RE+"10",border:"1px solid "+RE+"30"}}>{error}</div>:null}

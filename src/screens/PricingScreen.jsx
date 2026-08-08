@@ -15,10 +15,12 @@ export function PricingScreen(p){
     if(pl.id==="gratuit"||!pl.id){p.onStart&&p.onStart();return;}
     if(!user){p.onStart&&p.onStart();return;}
     setCheckoutLoading(pl.id);
-    fetch("/api/create-checkout-session",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({plan:pl.id,uid:user.uid})
+    user.getIdToken().then(function(token){
+      return fetch("/api/create-checkout-session",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({plan:pl.id,uid:user.uid})
+      });
     }).then(function(r){return r.json();}).then(function(data){
       if(data.url){window.location.href=data.url;}
       else if(data.upgraded){setCheckoutLoading(null);p.onUpgrade?p.onUpgrade(data.plan):p.onStart&&p.onStart();}

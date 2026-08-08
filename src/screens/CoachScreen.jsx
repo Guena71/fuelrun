@@ -19,7 +19,8 @@ export function CoachScreen(p){
   var [showCoachUpgrade,setShowCoachUpgrade]=useState(false);
   var msgsRef=useRef(null);
   var todayKey=new Date().toISOString().slice(0,10);
-  var countKey="fr_coach_count_"+todayKey;
+  // Scope par UID pour éviter qu'un user "hérite" du quota d'un autre sur le même device
+  var countKey="fr_coach_count_"+(p.user?p.user.uid:"anon")+"_"+todayKey;
   var [dailyCount,setDailyCount]=useState(function(){return ls(countKey,0);});
   var lvl=planLevel(p.profile);
   var maxMsg=lvl>=2?Infinity:lvl>=1?30:7;
@@ -105,6 +106,40 @@ export function CoachScreen(p){
           <div style={{width:40,height:40,borderRadius:12,background:"linear-gradient(135deg,"+OR+"44,"+OR+"11)",border:"1px solid "+OR+"44",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>🏃</div>
           <div style={{fontSize:13,fontWeight:700,color:TXT,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>Coach FuelRun <span style={{fontSize:11,fontWeight:400,color:GR}}>· En ligne · Disponible 7j/7</span></div>
         </div>
+        {p.autoFeedback&&planLevel(p.profile)>=2&&(
+          <div style={{borderRadius:12,background:"linear-gradient(135deg,"+OR+"18,"+OR+"08)",border:"1px solid "+OR+"44",marginBottom:10,overflow:"hidden"}}>
+            <div style={{padding:"11px 14px",display:"flex",alignItems:"flex-start",gap:10}}>
+              <div style={{width:30,height:30,borderRadius:9,background:OR+"22",border:"1px solid "+OR+"44",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>🏃</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:10,color:OR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>Analyse · {p.autoFeedback.label}</div>
+                <div style={{fontSize:13,color:TXT,lineHeight:1.55}}>{p.autoFeedback.text}</div>
+              </div>
+              <button onClick={p.onDismissAutoFeedback} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
+            </div>
+          </div>
+        )}
+        {p.dailyTip&&planLevel(p.profile)>=1&&(
+          <div style={{display:"flex",alignItems:"flex-start",gap:10,padding:"11px 14px",borderRadius:12,background:BL+"0e",border:"1px solid "+BL+"30",marginBottom:10}}>
+            <span style={{fontSize:18,flexShrink:0}}>💡</span>
+            <div style={{flex:1}}>
+              <div style={{fontSize:10,color:BL,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>Conseil du jour</div>
+              <div style={{fontSize:13,color:TXT,lineHeight:1.5}}>{p.dailyTip}</div>
+            </div>
+            <button onClick={p.onDismissDailyTip} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
+          </div>
+        )}
+        {p.weeklyRecap&&planLevel(p.profile)>=1&&(
+          <div style={{borderRadius:12,background:GR+"0a",border:"1px solid "+GR+"33",marginBottom:10,overflow:"hidden"}}>
+            <div style={{padding:"11px 14px",display:"flex",alignItems:"flex-start",gap:10}}>
+              <span style={{fontSize:18,flexShrink:0}}>📊</span>
+              <div style={{flex:1}}>
+                <div style={{fontSize:10,color:GR,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>Bilan de la semaine</div>
+                <div style={{fontSize:13,color:TXT,lineHeight:1.55}}>{p.weeklyRecap}</div>
+              </div>
+              <button onClick={p.onDismissWeeklyRecap} style={{background:"none",border:"none",color:MUT,fontSize:18,cursor:"pointer",padding:"0 0 0 4px",lineHeight:1,flexShrink:0}}>✕</button>
+            </div>
+          </div>
+        )}
         {(function(){
           var wk=getWeeklyContractKey();
           var chal=generateWeeklyChallenge(p.profile||{},wk);

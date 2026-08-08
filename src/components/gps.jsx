@@ -54,10 +54,13 @@ function LeafletMap({track,interactive,style}){
 
 export function RunMap({track,height,onClick}){
   return(
-    <div style={{position:"relative",cursor:onClick?"pointer":"default"}} onClick={onClick}>
+    // isolation:isolate + zIndex:0 créent un stacking context local pour que les
+    // z-index internes de Leaflet (tiles=200, markers=600...) ne dépassent pas
+    // les éléments fixés au-dessus (bottom nav zIndex:100).
+    <div style={{position:"relative",zIndex:0,isolation:"isolate",cursor:onClick?"pointer":"default"}} onClick={onClick}>
       <LeafletMap track={track} interactive={false} style={{height:height||200,borderRadius:12,overflow:"hidden",background:SURF2}}/>
       {onClick&&(
-        <div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,.55)",borderRadius:6,padding:"4px 8px",display:"flex",alignItems:"center",gap:4,pointerEvents:"none"}}>
+        <div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,.55)",borderRadius:6,padding:"4px 8px",display:"flex",alignItems:"center",gap:4,pointerEvents:"none",zIndex:1000}}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15 3h6v6M9 21H3v-6M21 3l-9 9M3 21l9-9" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/></svg>
           <span style={{fontSize:11,color:"#fff",fontWeight:600}}>Agrandir</span>
         </div>

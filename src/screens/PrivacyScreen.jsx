@@ -10,7 +10,7 @@ var SECTIONS = [
     isSub: true,
   },
   { title: "1. Responsable du traitement" },
-  { text: "FuelRun — contact@fuelrun.app" },
+  { text: "FuelRun — contact@fuelrun.fr" },
   { title: "2. Données collectées" },
   { text: "Dans le cadre de l'utilisation de l'application, FuelRun collecte :" },
   { bullet: "Données de compte : adresse e-mail, méthode d'authentification" },
@@ -37,13 +37,13 @@ var SECTIONS = [
   { bullet: "Droit à l'effacement (« droit à l'oubli »)" },
   { bullet: "Droit à la portabilité (export JSON disponible dans l'application)" },
   { bullet: "Droit d'opposition au traitement" },
-  { text: "Pour exercer vos droits, contactez : contact@fuelrun.app" },
+  { text: "Pour exercer vos droits, contactez : contact@fuelrun.fr" },
   { title: "8. Sécurité" },
   { text: "L'accès aux données est protégé par authentification Firebase. Les données en transit sont chiffrées (HTTPS/TLS). Les tokens d'accès aux services tiers sont chiffrés au repos (AES-256-GCM)." },
   { title: "9. Cookies" },
   { text: "L'application utilise le stockage local (localStorage) uniquement pour les préférences utilisateur et le cache applicatif. Aucun cookie publicitaire n'est utilisé." },
   { title: "Contact" },
-  { text: "DPO / Responsable protection des données : contact@fuelrun.app" },
+  { text: "DPO / Responsable protection des données : contact@fuelrun.fr" },
 ];
 
 export function PrivacyScreen() {

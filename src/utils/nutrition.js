@@ -1,16 +1,5 @@
 import { MEALS_MAP } from "../data/meals.js";
 
-export var RECIPES_TRIAL_DAYS=14;
-
-export function getRecipesTrial(){
-  var key="fr_recipes_trial_start";
-  var stored=localStorage.getItem(key);
-  if(!stored){var now=Date.now();localStorage.setItem(key,now);return{active:true,daysLeft:RECIPES_TRIAL_DAYS};}
-  var elapsed=Math.floor((Date.now()-parseInt(stored,10))/(1000*60*60*24));
-  var left=Math.max(0,RECIPES_TRIAL_DAYS-elapsed);
-  return{active:left>0,daysLeft:left};
-}
-
 export function planLevel(profile){
   var p=(profile&&profile.plan)||"gratuit";
   if(p==="pro")return 2;

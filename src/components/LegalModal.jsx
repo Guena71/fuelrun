@@ -11,20 +11,20 @@ FuelRun est une application de coaching sportif personnalisé pour la course à 
 L'application est accessible depuis tout appareil connecté à Internet. L'utilisateur s'engage à fournir des informations exactes lors de son inscription et à maintenir la confidentialité de ses identifiants.
 
 3. FORMULES ET ABONNEMENTS
-• Gratuit : accès limité (3 semaines de plan, 5 messages Coach/jour)
+• Gratuit : accès limité (3 semaines de plan, 7 messages Coach/jour)
 • Essentiel (6,99 €/mois) : plan complet, Strava, nutrition, score forme, conseil du jour, récap hebdo, 30 messages Coach/jour
-• Pro (12,99 €/mois) : toutes fonctionnalités, coach illimité, analyse IA post-séance, calibration des allures, recettes premium
+• Pro (12,99 €/mois) : toutes fonctionnalités, coach illimité, analyse post-séance, calibration des allures, recettes premium
 
 Chaque formule payante bénéficie d'un essai gratuit de 14 jours. Aucun débit n'est effectué pendant cette période. À l'issue de l'essai, l'abonnement est reconduit mensuellement sans engagement.
 
-Les abonnements sont résiliables à tout moment depuis les paramètres du compte (section "Gérer mon abonnement"). La résiliation prend effet à la fin de la période en cours.
+Les abonnements sont résiliables à tout moment depuis l'onglet Profil de l'application (bouton "Résilier"). La résiliation prend effet à la fin de la période en cours.
 
 4. DROIT DE RÉTRACTATION
 Conformément aux articles L221-18 et L221-28 du Code de la consommation, vous disposez d'un délai de 14 jours pour exercer votre droit de rétractation à compter de la souscription.
 
 Toutefois, en acceptant les présentes CGU et en démarrant l'essai gratuit, vous reconnaissez expressément que l'exécution du service commence immédiatement, et vous renoncez à votre droit de rétractation pour toute période d'abonnement effectivement facturée, conformément à l'article L221-28 4° du Code de la consommation.
 
-Pour exercer ce droit avant tout débit, contactez : contact@fuelrun.app
+Pour exercer ce droit avant tout débit, contactez : contact@fuelrun.fr
 
 5. PROPRIÉTÉ INTELLECTUELLE
 Tous les contenus de FuelRun (plans d'entraînement, recettes, textes, design) sont la propriété exclusive de FuelRun. Toute reproduction sans autorisation est interdite.
@@ -38,14 +38,14 @@ FuelRun se réserve le droit de modifier les présentes CGU. Les utilisateurs se
 8. DROIT APPLICABLE ET LITIGES
 Les présentes CGU sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité. À défaut, les tribunaux français sont compétents. Le consommateur peut également recourir gratuitement à un médiateur de la consommation (ex. : médiation de la FEVAD ou de la CMAP).
 
-Contact : contact@fuelrun.app`;
+Contact : contact@fuelrun.fr`;
 
 var LEGAL_PRIVACY=`POLITIQUE DE CONFIDENTIALITÉ
 
 Dernière mise à jour : avril 2026
 
 1. RESPONSABLE DU TRAITEMENT
-FuelRun — contact@fuelrun.app
+FuelRun — contact@fuelrun.fr
 
 2. DONNÉES COLLECTÉES
 Dans le cadre de l'utilisation de l'application, FuelRun collecte :
@@ -79,7 +79,7 @@ Conformément au RGPD, vous disposez des droits suivants :
 • Droit à la portabilité (export JSON disponible dans l'application)
 • Droit d'opposition au traitement
 
-Pour exercer vos droits, contactez : contact@fuelrun.app
+Pour exercer vos droits, contactez : contact@fuelrun.fr
 
 8. SÉCURITÉ
 L'accès aux données est protégé par authentification Firebase. Les données en transit sont chiffrées (HTTPS/TLS).
@@ -87,7 +87,7 @@ L'accès aux données est protégé par authentification Firebase. Les données 
 9. COOKIES
 L'application utilise le stockage local (localStorage) uniquement pour les préférences utilisateur et le cache applicatif. Aucun cookie publicitaire n'est utilisé.
 
-Contact DPO : contact@fuelrun.app`;
+Contact DPO : contact@fuelrun.fr`;
 
 var LEGAL_MENTIONS=`MENTIONS LÉGALES
 
@@ -95,7 +95,7 @@ Dernière mise à jour : avril 2026
 
 1. ÉDITEUR DE L'APPLICATION
 Nom commercial : FuelRun
-Contact : contact@fuelrun.app
+Contact : contact@fuelrun.fr
 Site : https://fuelrun.fr
 
 Directeur de la publication : le responsable du compte FuelRun.
@@ -111,7 +111,7 @@ Ces prestataires disposent d'engagements contractuels conformes au RGPD et parti
 L'ensemble du contenu de l'application (textes, plans d'entraînement, design, code source, logo) est protégé par le droit d'auteur français et les conventions internationales. Toute reproduction, même partielle, est interdite sans autorisation préalable écrite.
 
 4. DONNÉES PERSONNELLES
-Le traitement des données personnelles est décrit dans la Politique de Confidentialité accessible depuis l'application. Conformément au RGPD et à la loi Informatique et Libertés, vous pouvez exercer vos droits à : contact@fuelrun.app
+Le traitement des données personnelles est décrit dans la Politique de Confidentialité accessible depuis l'application. Conformément au RGPD et à la loi Informatique et Libertés, vous pouvez exercer vos droits à : contact@fuelrun.fr
 
 5. RESPONSABILITÉ
 FuelRun s'efforce d'assurer l'exactitude et la mise à jour des informations diffusées. FuelRun décline toute responsabilité pour des dommages directs ou indirects résultant d'une interruption de service, d'une erreur dans les contenus ou d'une utilisation inappropriée des recommandations d'entraînement.
@@ -119,7 +119,7 @@ FuelRun s'efforce d'assurer l'exactitude et la mise à jour des informations dif
 6. COOKIES ET TRACEURS
 L'application utilise uniquement le stockage local du navigateur (localStorage) pour le fonctionnement du service. Aucun cookie publicitaire ni traceur tiers à des fins commerciales n'est déposé.
 
-Contact : contact@fuelrun.app`;
+Contact : contact@fuelrun.fr`;
 
 export function LegalModal(p){
   if(!p.open)return null;

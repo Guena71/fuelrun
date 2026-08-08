@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "../firebase.js";
 import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
-import { stravaAuthUrl } from "../utils/strava.js";
+import { startStravaConnect } from "../utils/strava.js";
 import { LEVELS, LEVEL_LABELS } from "../data/training.js";
 import { PLANS } from "../data/plans.js";
 import { calcVdot, vdotToPaces } from "../utils/vdot.js";
@@ -26,6 +26,7 @@ export function ProfileScreen(p){
   var [vdotError,setVdotError]=useState("");
   var [legalOpen,setLegalOpen]=useState(null);
   var [showPwdModal,setShowPwdModal]=useState(false);
+  var [showSupportModal,setShowSupportModal]=useState(false);
   var [pwdCurrent,setPwdCurrent]=useState("");
   var [pwdNew,setPwdNew]=useState("");
   var [pwdConfirm,setPwdConfirm]=useState("");
@@ -287,14 +288,14 @@ export function ProfileScreen(p){
                 </div>
               </div>
             ):(
-              <a href={stravaAuthUrl()} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02",border:"none",textDecoration:"none",marginBottom:8}}>
+              <button onClick={function(){startStravaConnect(p.user).catch(function(e){alert("Erreur Strava : "+e.message);});}} style={{width:"100%",display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02",border:"none",marginBottom:8,cursor:"pointer",fontFamily:"inherit"}}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
-                <div style={{flex:1}}>
+                <div style={{flex:1,textAlign:"left"}}>
                   <div style={{fontSize:14,fontWeight:700,color:"#fff"}}>Connecter Strava</div>
                   <div style={{fontSize:11,color:"rgba(255,255,255,0.75)"}}>Importe tes courses automatiquement</div>
                 </div>
                 <div style={{color:"#fff",fontSize:18,fontWeight:300}}>›</div>
-              </a>
+              </button>
             )
           ):(
             <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02"+"22",border:"1px solid #FC4C0244",marginBottom:8,cursor:"pointer"}}>
@@ -354,6 +355,9 @@ export function ProfileScreen(p){
         {isEmailUser&&<button onClick={function(){setShowPwdModal(true);setPwdCurrent("");setPwdNew("");setPwdConfirm("");setPwdError("");setPwdDone(false);}} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Changer mon mot de passe</button>}
         <button onClick={p.pushEnabled?p.onDisablePush:p.onEnablePush} style={{width:"100%",background:"none",border:"1px solid "+(p.pushEnabled?GR:BORD),borderRadius:12,padding:"13px",color:p.pushEnabled?GR:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
           <span>{p.pushEnabled?"🔔":"🔕"}</span>{p.pushEnabled?"Notifications activées":"Activer les notifications"}
+        </button>
+        <button onClick={function(){setShowSupportModal(true);}} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+          <span>💬</span>Contact & Support
         </button>
         <button onClick={p.onSignOut} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Se déconnecter</button>
         <button onClick={p.onNewRace} style={{width:"100%",background:"none",border:"1px solid "+OR+"44",borderRadius:12,padding:"13px",color:OR,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Changer d'objectif course</button>
@@ -428,6 +432,43 @@ export function ProfileScreen(p){
     )}
     {showVdotUpgrade&&<UpgradeModal feature="Calibrer mes allures" minPlanLabel="Pro" minPlanColor={OR} onClose={function(){setShowVdotUpgrade(false);}} onUpgrade={function(){setShowVdotUpgrade(false);p.onShowPricing&&p.onShowPricing();}}/>}
     <LegalModal open={legalOpen} onClose={function(){setLegalOpen(null);}}/>
+    {showSupportModal&&(
+      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:24}} onClick={function(e){if(e.target===e.currentTarget)setShowSupportModal(false);}}>
+        <div style={{background:SURF,borderRadius:20,padding:"28px 24px",width:"100%",maxWidth:380,animation:"fadeIn .2s ease"}}>
+          <div style={{fontSize:24,textAlign:"center",marginBottom:12}}>💬</div>
+          <div style={{fontSize:18,fontWeight:700,color:TXT,textAlign:"center",marginBottom:8}}>Contact & Support</div>
+          <div style={{fontSize:13,color:SUB,textAlign:"center",lineHeight:1.6,marginBottom:20}}>
+            Une question, un bug, une suggestion ? On répond en moins de 24h ouvrées.
+          </div>
+          <div style={{background:SURF2,borderRadius:12,padding:"14px 16px",marginBottom:16,display:"flex",alignItems:"center",gap:10}}>
+            <span style={{fontSize:20}}>📧</span>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:11,color:MUT,fontWeight:600,textTransform:"uppercase",letterSpacing:0.5,marginBottom:2}}>Email</div>
+              <div style={{fontSize:13,fontWeight:600,color:TXT,wordBreak:"break-all"}}>contact@fuelrun.fr</div>
+            </div>
+          </div>
+          {(function(){
+            var subject="Support FuelRun"+(p.user&&p.user.email?" — "+p.user.email:"");
+            var body=[
+              "Bonjour,",
+              "",
+              "[Décris ici ta question ou ton bug — plus tu donnes de détails, plus on peut t'aider rapidement]",
+              "",
+              "---",
+              "Compte : "+(p.user?p.user.email||p.user.uid:"non connecté"),
+              "Formule : "+((p.profile&&p.profile.plan)||"gratuit"),
+              "App : FuelRun PWA",
+              "User-Agent : "+navigator.userAgent,
+            ].join("\n");
+            var href="mailto:contact@fuelrun.fr?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+            return(
+              <a href={href} style={{display:"block",textDecoration:"none",width:"100%",padding:"14px",borderRadius:12,background:OR,color:"#fff",fontSize:14,fontWeight:700,textAlign:"center",fontFamily:"inherit",marginBottom:10}}>Ouvrir ma messagerie</a>
+            );
+          })()}
+          <button onClick={function(){setShowSupportModal(false);}} style={{width:"100%",padding:"12px",borderRadius:12,background:"none",border:"1px solid "+BORD,color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>Fermer</button>
+        </div>
+      </div>
+    )}
     {showCancelModal&&(
       <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.85)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:24}} onClick={function(e){if(e.target===e.currentTarget)setShowCancelModal(false);}}>
         <div style={{background:SURF,borderRadius:20,padding:"28px 24px",width:"100%",maxWidth:380}}>
