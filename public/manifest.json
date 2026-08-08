@@ -1,7 +1,7 @@
 {
-  "name": "FuelRun — Coach running IA",
+  "name": "FuelRun — Coach running",
   "short_name": "FuelRun",
-  "description": "Ton coach running personnel : plan d'entraînement, nutrition, Coach IA.",
+  "description": "Ton coach running personnel : plan d'entraînement, nutrition, coach.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
