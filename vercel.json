@@ -3,17 +3,9 @@
   "outputDirectory": "dist",
   "alias": ["fuelrun-9ibg.vercel.app", "fuelrun.vercel.app"],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/.well-known/(.*)", "destination": "/.well-known/$1" },
-    { "source": "/robots.txt", "destination": "/robots.txt" },
-    { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
-    { "source": "/og-image.svg", "destination": "/og-image.svg" },
-    { "source": "/favicon.svg", "destination": "/favicon.svg" },
-    { "source": "/manifest.json", "destination": "/manifest.json" },
-    { "source": "/sw.js", "destination": "/sw.js" },
-    { "source": "/(.*\\.html)", "destination": "/$1" },
-    { "source": "/(.*\\.(png|jpg|jpeg|svg|webp|ico|json|txt|xml|js|css|map|woff|woff2|ttf|eot))", "destination": "/$1" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "/api/:path*" },
+    { "source": "/.well-known/:path*", "destination": "/.well-known/:path*" },
+    { "source": "/((?!api|.well-known|assets|.*\\.).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
