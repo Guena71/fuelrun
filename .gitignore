@@ -44,3 +44,5 @@ fuelrun-7a369-*.json
 
 # FFA scraping scratch files
 ffa_*.html
+
+.vercel
