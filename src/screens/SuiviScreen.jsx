@@ -268,6 +268,13 @@ export function SuiviScreen(p){
             )}
           </div>
 
+          {/* Note : Strava Premium requis (nouvelle politique Strava fin 2026) */}
+          {STRAVA_ENABLED&&planLevel(p.profile)>=1&&!p.stravaProfile&&(
+            <div style={{padding:"6px 16px 10px",fontSize:10,color:RE+"cc",lineHeight:1.4}}>
+              ⚠️ Strava nécessite désormais un abonnement Strava Premium.
+            </div>
+          )}
+
           {/* Dernière carte tracée */}
           {lastTracked&&(
             <div style={{padding:"12px 16px",borderBottom:"1px solid "+BORD}}>

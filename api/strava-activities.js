@@ -124,10 +124,17 @@ export default async function handler(req, res) {
     );
     if (!r.ok) {
       let body = "";
-      try { body = JSON.stringify(await r.json()); } catch {}
+      let bodyParsed = null;
+      try { bodyParsed = await r.json(); body = JSON.stringify(bodyParsed); } catch {}
       console.error("Strava API error", r.status, body);
       // 401 = token invalide → demander reconnexion
       if (r.status === 401) return res.status(401).json({ error: "Token Strava invalide — reconnecte Strava dans Profil", needsReconnect: true });
+      // 403 + Application Inactive → l'app Strava elle-même n'est pas active (owner non-abonné).
+      // Message explicite pour que les users comprennent qu'il faut un compte Strava Premium.
+      const inactive = bodyParsed?.errors?.some(e => e.resource === "Application" && e.code === "Inactive");
+      if (r.status === 403 && inactive) {
+        return res.status(403).json({ error: "Strava nécessite un abonnement Strava Premium pour fonctionner." });
+      }
       return res.status(r.status).json({ error: "Erreur API Strava ("+r.status+")" });
     }
     const activities = await r.json();

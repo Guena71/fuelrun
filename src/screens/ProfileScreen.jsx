@@ -288,14 +288,19 @@ export function ProfileScreen(p){
                 </div>
               </div>
             ):(
-              <button onClick={function(){startStravaConnect(p.user).catch(function(e){alert("Erreur Strava : "+e.message);});}} style={{width:"100%",display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02",border:"none",marginBottom:8,cursor:"pointer",fontFamily:"inherit"}}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
-                <div style={{flex:1,textAlign:"left"}}>
-                  <div style={{fontSize:14,fontWeight:700,color:"#fff"}}>Connecter Strava</div>
-                  <div style={{fontSize:11,color:"rgba(255,255,255,0.75)"}}>Importe tes courses automatiquement</div>
+              <>
+                <button onClick={function(){startStravaConnect(p.user).catch(function(e){alert("Erreur Strava : "+e.message);});}} style={{width:"100%",display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02",border:"none",marginBottom:6,cursor:"pointer",fontFamily:"inherit"}}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+                  <div style={{flex:1,textAlign:"left"}}>
+                    <div style={{fontSize:14,fontWeight:700,color:"#fff"}}>Connecter Strava</div>
+                    <div style={{fontSize:11,color:"rgba(255,255,255,0.75)"}}>Importe tes courses automatiquement</div>
+                  </div>
+                  <div style={{color:"#fff",fontSize:18,fontWeight:300}}>›</div>
+                </button>
+                <div style={{fontSize:11,color:YE,marginBottom:8,paddingLeft:4,lineHeight:1.4}}>
+                  ⚠️ Nécessite un abonnement <strong>Strava Premium</strong> (nouvelle politique Strava depuis fin 2026).
                 </div>
-                <div style={{color:"#fff",fontSize:18,fontWeight:300}}>›</div>
-              </button>
+              </>
             )
           ):(
             <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:"#FC4C02"+"22",border:"1px solid #FC4C0244",marginBottom:8,cursor:"pointer"}}>

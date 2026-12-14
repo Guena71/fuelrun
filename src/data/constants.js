@@ -4,9 +4,9 @@ export var TXT="#f0f0f0",SUB="#a0a0a0",MUT="#686868";
 export var OR="#FF5A1F",GR="#22C55E",BL="#3B82F6",PU="#A855F7",YE="#F59E0B",RE="#EF4444";
 
 // ── Feature flags ────────────────────────────────────────────────────────
-// Strava désactivé : API Strava réservée aux abonnés payants (change politique fin 2026)
-// → app FuelRun marquée "Inactive" côté Strava. À réactiver si on s'abonne un jour.
-export var STRAVA_ENABLED=false;
+// Strava : nécessite un compte Strava Premium (politique Strava fin 2026).
+// Flag conservé pour pouvoir désactiver proprement si besoin un jour.
+export var STRAVA_ENABLED=true;
 
 // ── Localisation date ────────────────────────────────────────────────────
 export var MONTHS_F=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
