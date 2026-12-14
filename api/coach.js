@@ -1,5 +1,6 @@
-// Coach IA — proxy Mistral avec vérification Firebase + rate-limit serveur
-// Variables : MISTRAL_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT
+// Coach IA — proxy multi-fournisseurs avec vérification Firebase + rate-limit serveur
+// Priorité : GEMINI_API_KEY > GROQ_API_KEY > MISTRAL_KEY (fallback)
+// Variables : GEMINI_API_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT
 
 import { getAdminToken } from "./_firestore.js";
 import { checkRateLimit } from "./_ratelimit.js";
@@ -77,8 +78,12 @@ export default async function handler(req, res) {
   const uid = await verifyToken(idToken);
   if (!uid) return res.status(401).json({ error: "Token invalide" });
 
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const groqKey = process.env.GROQ_API_KEY;
   const mistralKey = process.env.MISTRAL_KEY || process.env.VITE_MISTRAL_KEY;
-  if (!mistralKey) return res.status(500).json({ error: "Service indisponible" });
+  const provider = geminiKey ? "gemini" : groqKey ? "groq" : "mistral";
+  const apiKey = geminiKey || groqKey || mistralKey;
+  if (!apiKey) return res.status(500).json({ error: "Service indisponible" });
 
   // ── Rate-limit côté serveur ─────────────────────────────────────────────────
   const userPlan = await getUserPlan(uid, idToken);
@@ -113,26 +118,39 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "System prompt invalide" });
   }
 
+  const models = {
+    gemini:  "gemini-3.8-flash",
+    groq:    "llama-3.3-70b-versatile",
+    mistral: "mistral-small-latest",
+  };
+  const urls = {
+    gemini:  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    groq:    "https://api.groq.com/openai/v1/chat/completions",
+    mistral: "https://api.mistral.ai/v1/chat/completions",
+  };
+
   const payload = {
-    model: "mistral-small-latest",
+    model: models[provider],
     messages: system ? [{ role: "system", content: system }, ...messages] : messages,
     max_tokens: 400,
   };
+
+  const apiUrl = urls[provider];
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const upstream = await fetch("https://api.mistral.ai/v1/chat/completions", {
+    const upstream = await fetch(apiUrl, {
       method:  "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + mistralKey },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
       body:    JSON.stringify(payload),
       signal:  controller.signal,
     });
     clearTimeout(timeout);
     const data = await upstream.json();
     if (!upstream.ok) {
-      console.error("Mistral error:", upstream.status, data?.error?.message);
+      console.error(provider + " error:", upstream.status, data?.error?.message);
       return res.status(503).json({ error: "Service indisponible, réessaie dans un instant." });
     }
     return res.status(200).json(data);
