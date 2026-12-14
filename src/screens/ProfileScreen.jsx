@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "../firebase.js";
-import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
+import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE, STRAVA_ENABLED } from "../data/constants.js";
 import { startStravaConnect } from "../utils/strava.js";
 import { LEVELS, LEVEL_LABELS } from "../data/training.js";
 import { PLANS } from "../data/plans.js";
@@ -267,7 +267,7 @@ export function ProfileScreen(p){
 
         <div style={{marginBottom:14}}>
           <div style={{fontSize:12,color:MUT,fontWeight:600,textTransform:"uppercase",letterSpacing:0.5,marginBottom:8}}>Connexions</div>
-          {planLevel(p.profile)>=1?(
+          {STRAVA_ENABLED&&(planLevel(p.profile)>=1?(
             p.stravaProfile?(
               <div style={{background:SURF,border:"1px solid "+BORD,borderRadius:16,overflow:"hidden",marginBottom:8}}>
                 <div style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderBottom:"1px solid "+BORD}}>
@@ -306,7 +306,7 @@ export function ProfileScreen(p){
               </div>
               <span style={{fontSize:10,fontWeight:700,color:BL,background:BL+"18",padding:"3px 8px",borderRadius:6}}>Essentiel</span>
             </div>
-          )}
+          ))}
           {planLevel(p.profile)>=1?(
             <>
               <div style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:16,background:SURF2,border:"1px solid "+BORD}}>

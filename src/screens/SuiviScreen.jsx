@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, RE } from "../data/constants.js";
+import { SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, RE, STRAVA_ENABLED } from "../data/constants.js";
 import { startStravaConnect } from "../utils/strava.js";
 import { fmtDate, fmtPaceSec, fmtDuration } from "../utils/date.js";
 import { planLevel } from "../utils/nutrition.js";
@@ -228,7 +228,7 @@ export function SuiviScreen(p){
 
           {/* Strava + GPX dans une même ligne */}
           <div style={{padding:"10px 16px",borderBottom:"1px solid "+BORD,display:"flex",gap:8}}>
-            {planLevel(p.profile)<1?(
+            {STRAVA_ENABLED&&(planLevel(p.profile)<1?(
               <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{flex:1,display:"flex",alignItems:"center",gap:8,padding:"9px 12px",borderRadius:10,background:SURF2,border:"1px solid "+BORD,cursor:"pointer"}}>
                 <span style={{fontSize:16}}>🔒</span>
                 <div style={{flex:1,fontSize:12,fontWeight:600,color:MUT}}>Connecter Strava</div>
@@ -247,7 +247,7 @@ export function SuiviScreen(p){
                 <div style={{flex:1,fontSize:12,fontWeight:600,color:TXT}}>Strava connecté</div>
                 <button onClick={p.onStravaSync} style={{padding:"4px 10px",borderRadius:8,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sync</button>
               </div>
-            )}
+            ))}
             {planLevel(p.profile)>=1?(
               <label style={{flex:1,display:"flex",alignItems:"center",gap:8,padding:"9px 12px",borderRadius:10,background:BL+"0e",border:"1px solid "+BL+"33",cursor:"pointer"}}>
                 <span style={{fontSize:16}}>📎</span>

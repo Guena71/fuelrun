@@ -5,7 +5,7 @@ function stripMd(t){return escHtml((t||"").replace(/\*+/g,"").replace(/_([^_\n]*
 var _checkoutPlan=(function(){try{var p=new URLSearchParams(window.location.search);if(p.get("checkout")==="success")return p.get("plan")||"essential";}catch(e){}return null;})();
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { auth, db, analytics, signOut, onAuthStateChanged, getRedirectResult, sendEmailVerification, logEvent, doc, setDoc, getDoc, deleteDoc, deleteUser } from "./firebase.js";
-import { BG, SURF, BORD, OR, GR, RE } from "./data/constants.js";
+import { BG, SURF, BORD, OR, GR, RE, STRAVA_ENABLED } from "./data/constants.js";
 import { ls, lsSet } from "./utils/storage.js";
 import { getWeeklyContractKey, sessionXP, generateWeeklyChallenge, challengeProgress } from "./utils/gamification.js";
 import { planLevel } from "./utils/nutrition.js";
@@ -177,6 +177,7 @@ export default function App(){
   // Le serveur a déjà fait l'échange code/token et stocké les tokens. On recharge le profil
   // depuis Firestore (qui a maintenant strava au top-level) puis on sync les activités.
   async function handleStravaPostConnect(){
+    if(!STRAVA_ENABLED)return;
     try{
       // Recharge le profil depuis Firestore pour récupérer les infos athlète server-side
       var fs=await fsGet(user.uid);
@@ -209,7 +210,7 @@ export default function App(){
   }
 
   async function syncStrava(){
-    if(!stravaProfile)return;
+    if(!STRAVA_ENABLED||!stravaProfile)return;
     try{
       showToast("Synchronisation Strava…","ok");
       var serverData=await fetchStravaRunsServer(user);
