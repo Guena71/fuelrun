@@ -119,7 +119,7 @@ export default async function handler(req, res) {
   }
 
   const models = {
-    gemini:  "gemini-3.8-flash",
+    gemini:  "gemini-flash-lite-latest",
     groq:    "llama-3.3-70b-versatile",
     mistral: "mistral-small-latest",
   };
