@@ -4,8 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 
-    <title>FuelRun — Coach running</title>
-    <meta name="description" content="Ton coach running personnel : plan d'entraînement, nutrition et coach." />
+    <title>FuelRun — Plan d'entraînement running : marathon, trail, semi, 10 km</title>
+    <meta name="description" content="FuelRun est ton coach running personnel : plan d'entraînement adapté à ton niveau (débutant à expert), objectif marathon, trail, semi-marathon ou 10 km, coach IA, nutrition et suivi Strava. Essaie gratuitement." />
+    <meta name="keywords" content="running, coach running, plan entraînement, plan marathon, plan trail, plan semi-marathon, plan 10km, VMA, course à pied, nutrition sport, coach IA" />
+    <meta name="author" content="FuelRun" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://fuelrun.fr/" />
+
+    <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, Messenger) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FuelRun" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://fuelrun.fr/" />
+    <meta property="og:title" content="FuelRun — Ton coach running personnel" />
+    <meta property="og:description" content="Plan d'entraînement adapté à ton niveau — marathon, trail, semi, 10 km. Coach IA, nutrition et suivi Strava. Essaie gratuitement." />
+    <meta property="og:image" content="https://fuelrun.fr/og-image.svg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="FuelRun — Ton coach running personnel" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FuelRun — Ton coach running personnel" />
+    <meta name="twitter:description" content="Plan d'entraînement adapté — marathon, trail, semi, 10 km. Coach IA, nutrition, suivi Strava." />
+    <meta name="twitter:image" content="https://fuelrun.fr/og-image.svg" />
+    <meta name="twitter:image:alt" content="FuelRun — Ton coach running personnel" />
 
     <!-- PWA manifest -->
     <link rel="manifest" href="/manifest.json" />
@@ -27,6 +50,47 @@
 
     <!-- Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <!-- Schema.org JSON-LD : SoftwareApplication pour rich snippets Google -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "FuelRun",
+      "alternateName": "FuelRun — Coach running",
+      "url": "https://fuelrun.fr/",
+      "description": "Coach running personnel : plan d'entraînement adapté à ton niveau (marathon, trail, semi, 10 km), coach IA, nutrition et suivi Strava.",
+      "applicationCategory": "HealthApplication",
+      "applicationSubCategory": "Running",
+      "operatingSystem": "iOS, Android, Web",
+      "inLanguage": "fr-FR",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Gratuit",
+          "price": "0",
+          "priceCurrency": "EUR",
+          "description": "3 premières semaines d'entraînement offertes"
+        },
+        {
+          "@type": "Offer",
+          "name": "Essentiel",
+          "price": "6.99",
+          "priceCurrency": "EUR",
+          "description": "Plan complet, coach IA, sync Strava et Garmin"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro",
+          "price": "12.99",
+          "priceCurrency": "EUR",
+          "description": "Tout Essentiel + calibrage des allures VDOT, insights avancés"
+        }
+      ],
+      "image": "https://fuelrun.fr/og-image.svg",
+      "screenshot": "https://fuelrun.fr/og-image.svg"
+    }
+    </script>
 
     <style>
       html,body{background:#0a0a0a;}

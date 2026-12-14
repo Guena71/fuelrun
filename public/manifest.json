@@ -1,7 +1,7 @@
 {
   "name": "FuelRun — Coach running",
   "short_name": "FuelRun",
-  "description": "Ton coach running personnel : plan d'entraînement, nutrition, coach.",
+  "description": "Ton coach running personnel : plan d'entraînement adapté (marathon, trail, semi, 10 km), coach IA, nutrition et suivi Strava.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

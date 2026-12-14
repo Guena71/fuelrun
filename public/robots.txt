@@ -1,0 +1,16 @@
+# FuelRun — https://fuelrun.fr
+# Autorise Google, Bing et les autres crawlers à indexer le site
+
+User-agent: *
+Allow: /
+
+# Pages internes authentifiées : pas d'index utile (contenu dynamique vide sans login)
+Disallow: /suivi
+Disallow: /journal
+Disallow: /training
+Disallow: /profile
+Disallow: /coach
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://fuelrun.fr/sitemap.xml

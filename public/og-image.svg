@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Fond -->
+  <rect width="1200" height="630" fill="#0a0a0a"/>
+
+  <!-- Dégradé orange discret en haut -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#FF5A1F" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#FF5A1F" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FF5A1F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f0f0f0"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- Logo flamme (groupe centré en haut à gauche) -->
+  <g transform="translate(90, 170)">
+    <rect width="140" height="140" rx="32" fill="#0a0a0a" stroke="#FF5A1F" stroke-opacity="0.35" stroke-width="2"/>
+    <circle cx="70" cy="70" r="58" fill="#FF5A1F" fill-opacity="0.08"/>
+    <path d="M70 30 L104 93 L36 93 Z" fill="#FF5A1F" fill-opacity="0.95"/>
+    <path d="M70 30 L80 50 L70 46 L60 50 Z" fill="#ffffff" fill-opacity="0.22"/>
+    <path d="M36 93 L52 65 L68 93 Z" fill="#FF5A1F" fill-opacity="0.45"/>
+    <path d="M22 103 Q70 94 118 103" stroke="#FF5A1F" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Titre FuelRun -->
+  <text x="270" y="260"
+        font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="130"
+        font-weight="900"
+        fill="url(#titleGrad)"
+        letter-spacing="-4">FuelRun</text>
+
+  <!-- Baseline -->
+  <text x="272" y="330"
+        font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="38"
+        font-weight="600"
+        fill="#a0a0a0">Ton coach running personnel</text>
+
+  <!-- Bande orange -->
+  <rect x="90" y="400" width="80" height="4" rx="2" fill="#FF5A1F"/>
+
+  <!-- Features -->
+  <text x="90" y="460"
+        font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="32"
+        font-weight="700"
+        fill="#f0f0f0">Plan marathon · trail · semi · 10 km</text>
+
+  <text x="90" y="510"
+        font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="26"
+        font-weight="500"
+        fill="#a0a0a0">Entraînement adapté à ton niveau, coach IA et suivi Strava</text>
+
+  <!-- Badge coin bas droit -->
+  <g transform="translate(900, 520)">
+    <rect x="0" y="0" width="220" height="60" rx="30" fill="#FF5A1F"/>
+    <text x="110" y="40"
+          text-anchor="middle"
+          font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+          font-size="22"
+          font-weight="800"
+          fill="#ffffff">fuelrun.fr</text>
+  </g>
+</svg>
