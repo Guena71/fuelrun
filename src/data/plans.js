@@ -14,7 +14,7 @@ export var PLANS=[
     cta:"Commencer gratuitement"
   },
   {
-    id:"essential", name:"Essentiel", price:"6,99", per:"/mois", color:BL, tag:"Populaire",
+    id:"essential", name:"Essentiel", price:"6,99", priceYearly:"69", per:"/mois", color:BL, tag:"Populaire",
     desc:"Le suivi complet pour progresser régulièrement.",
     items:[
       "14 jours gratuits, puis 6,99 € / mois :",
@@ -29,7 +29,7 @@ export var PLANS=[
     cta:"Essayer 14 jours gratuit"
   },
   {
-    id:"pro", name:"Pro", price:"12,99", per:"/mois", color:OR, tag:"Recommandé",
+    id:"pro", name:"Pro", price:"12,99", priceYearly:"129", per:"/mois", color:OR, tag:"Recommandé",
     desc:"La préparation complète pour performer en compétition.",
     items:[
       "14 jours gratuits, puis 12,99 € / mois :",

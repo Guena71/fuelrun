@@ -11,7 +11,7 @@ export function UpgradeModal({feature,minPlanLabel,minPlanColor,onClose,onUpgrad
         <div style={{fontSize:44,marginBottom:14}}>🔒</div>
         <div style={{fontSize:18,fontWeight:800,color:TXT,marginBottom:8}}>{feature}</div>
         <div style={{fontSize:13,color:SUB,marginBottom:8,lineHeight:1.7}}>Cette fonctionnalité est disponible à partir du plan <span style={{color:col,fontWeight:700}}>{minPlanLabel}</span>.</div>
-        <div style={{fontSize:12,color:col,fontWeight:600,marginBottom:20,padding:"8px 12px",borderRadius:8,background:col+"15",border:"1px solid "+col+"30"}}>14 jours gratuits · Sans carte bancaire requise</div>
+        <div style={{fontSize:12,color:col,fontWeight:600,marginBottom:20,padding:"8px 12px",borderRadius:8,background:col+"15",border:"1px solid "+col+"30"}}>🎁 14 jours gratuits · Résiliable à tout moment</div>
         <button onClick={onUpgrade} style={{width:"100%",padding:"14px",borderRadius:12,background:col,border:"none",color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Essayer 14 jours gratuit</button>
         <button onClick={onClose} style={{width:"100%",padding:"11px",borderRadius:12,background:"transparent",border:"1px solid "+BORD,color:SUB,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Plus tard</button>
       </div>

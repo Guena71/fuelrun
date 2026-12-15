@@ -64,8 +64,19 @@ export default async function handler(req, res) {
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (!stripeKey) return res.status(500).json({ error: "Stripe non configuré" });
 
-  const { plan, uid, portal, syncplan, cancel } = req.body || {};
+  const { plan, uid, portal, syncplan, cancel, billing } = req.body || {};
   if (!uid) return res.status(400).json({ error: "uid requis" });
+
+  const PROPRICES = {
+    pro:  [(process.env.STRIPE_PRICE_PRO || "").trim(), (process.env.STRIPE_PRICE_PRO_YEARLY || "").trim()],
+    essential: [(process.env.STRIPE_PRICE_ESSENTIAL || "").trim(), (process.env.STRIPE_PRICE_ESSENTIAL_YEARLY || "").trim()],
+  };
+  function detectPlanFromPrice(priceId) {
+    if (!priceId) return "gratuit";
+    if (PROPRICES.pro.includes(priceId)) return "pro";
+    if (PROPRICES.essential.includes(priceId)) return "essential";
+    return "gratuit";
+  }
 
   // ── Mode syncplan ──────────────────────────────────────────────────────────
   if (syncplan) {
@@ -77,10 +88,7 @@ export default async function handler(req, res) {
       const activeSub = await findActiveSub(uid, stripeKey);
       if (!activeSub) return res.status(200).json({ plan: "gratuit" });
       const priceId = (activeSub.items?.data?.[0]?.price?.id || "").trim();
-      let detectedPlan = "gratuit";
-      if (priceId === (process.env.STRIPE_PRICE_PRO || "").trim()) detectedPlan = "pro";
-      else if (priceId === (process.env.STRIPE_PRICE_ESSENTIAL || "").trim()) detectedPlan = "essential";
-      return res.status(200).json({ plan: detectedPlan });
+      return res.status(200).json({ plan: detectPlanFromPrice(priceId) });
     } catch (e) {
       return res.status(500).json({ error: e.message });
     }
@@ -168,24 +176,23 @@ export default async function handler(req, res) {
   if (!checkoutToken) return res.status(401).json({ error: "Non authentifié" });
   const tokenUid = await verifyToken(checkoutToken);
   if (!tokenUid || tokenUid !== uid) return res.status(401).json({ error: "Token invalide" });
+  const isYearly = billing === "yearly";
   const priceMap = {
-    essential: process.env.STRIPE_PRICE_ESSENTIAL,
-    pro:       process.env.STRIPE_PRICE_PRO,
+    essential: isYearly ? process.env.STRIPE_PRICE_ESSENTIAL_YEARLY : process.env.STRIPE_PRICE_ESSENTIAL,
+    pro:       isYearly ? process.env.STRIPE_PRICE_PRO_YEARLY       : process.env.STRIPE_PRICE_PRO,
   };
   const priceId = (priceMap[plan] || "").trim();
-  if (!priceId) return res.status(400).json({ error: "Plan inconnu : " + plan });
+  if (!priceId) return res.status(400).json({ error: "Plan inconnu ou tarif annuel indisponible : " + plan });
 
   try {
     // Vérifie si l'utilisateur a déjà un abonnement actif → upgrade en place
     const existingSub = await findActiveSub(uid, stripeKey);
     if (existingSub) {
       const currentPriceId = (existingSub.items?.data?.[0]?.price?.id || "").trim();
-      let currentPlan = "gratuit";
-      if (currentPriceId === (process.env.STRIPE_PRICE_PRO || "").trim()) currentPlan = "pro";
-      else if (currentPriceId === (process.env.STRIPE_PRICE_ESSENTIAL || "").trim()) currentPlan = "essential";
+      const currentPlan = detectPlanFromPrice(currentPriceId);
 
-      // Déjà sur ce plan
-      if (currentPlan === plan) return res.status(200).json({ upgraded: true, plan });
+      // Déjà sur ce plan ET même rythme de facturation
+      if (currentPlan === plan && currentPriceId === priceId) return res.status(200).json({ upgraded: true, plan });
 
       // Upgrade ou downgrade en place
       const subItemId = existingSub.items?.data?.[0]?.id;
