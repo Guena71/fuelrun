@@ -11,7 +11,8 @@ import { Avatar } from "../components/Avatar.jsx";
 import { OnboardingChecklist } from "../components/OnboardingChecklist.jsx";
 import { xpToLevel } from "../utils/gamification.js";
 import { getWeeklyContractKey, generateWeeklyChallenge, challengeProgress } from "../utils/gamification.js";
-import { shareChallenge, shareRun } from "../utils/share.js";
+import { shareChallenge } from "../utils/share.js";
+import { shareRunImage } from "../utils/shareImage.js";
 import { planLevel } from "../utils/nutrition.js";
 import { computeAdaptive } from "../utils/adaptive.js";
 import { calcStreakFragile } from "../utils/streak.js";
@@ -364,7 +365,17 @@ export function HomeScreen(p){
                   return(
                     <div style={{display:"flex",gap:8}}>
                       <div style={{flex:1,padding:"12px",borderRadius:10,background:GR+"18",border:"1px solid "+GR+"44",color:GR,fontSize:13,fontWeight:700,textAlign:"center"}}>✓ Séance validée</div>
-                      <button onClick={function(){var e=p.entries&&p.entries[todayKey];shareRun(e&&e.km,e&&e.min,e&&e.sec);}} style={{padding:"12px 14px",borderRadius:10,background:OR+"18",border:"1px solid "+OR+"44",color:OR,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🚀</button>
+                      <button title="Partager en carte image" onClick={function(){
+                        var e=p.entries&&p.entries[todayKey];
+                        shareRunImage({
+                          km:e&&e.km,
+                          min:e&&e.min,
+                          sec:e&&e.sec,
+                          name:p.profile&&p.profile.name,
+                          colorIndex:p.profile&&p.profile.avatarColorIndex,
+                          label:displaySess.label
+                        });
+                      }} style={{padding:"12px 16px",borderRadius:10,background:OR,border:"none",color:"#fff",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",gap:6,whiteSpace:"nowrap"}}>📸 Partager</button>
                     </div>
                   );
                 }
