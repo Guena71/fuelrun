@@ -24,6 +24,20 @@ function verifyStripeSignature(rawBody, signature, secret) {
 
 const PLAN_LEVEL = { gratuit: 0, essential: 1, pro: 2 };
 
+// Ecrit trialEnd (epoch sec) au top-level du doc user, non-bloquant
+async function writeTrialEnd(uid, trialEndEpoch, adminToken) {
+  if (!trialEndEpoch) return;
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}?updateMask.fieldPaths=trialEnd`;
+  try {
+    await fetch(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
+      body: JSON.stringify({ fields: { trialEnd: { integerValue: String(trialEndEpoch) } } }),
+    });
+  } catch (e) { console.error("writeTrialEnd", uid, e.message); }
+}
+
 async function updatePlan(uid, plan, preventDowngrade = false) {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   // Service account requis pour ne PAS dépendre des règles Firestore qui doivent
@@ -108,6 +122,10 @@ export default async function handler(req, res) {
       const newPlan = active ? plan : "gratuit";
       // preventDowngrade=true pour les abonnements actifs (évite qu'un vieil event "essential" écrase "pro")
       await updatePlan(uid, newPlan, active);
+      // Stocke trialEnd pour les emails de rappel fin d'essai (si trial en cours)
+      if (sub.trial_end && sub.status === "trialing") {
+        await writeTrialEnd(uid, sub.trial_end, adminToken);
+      }
       if (active && event.type === "customer.subscription.created") {
         try {
           const user = await getUserByUid(uid);

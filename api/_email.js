@@ -174,4 +174,54 @@ export const templates = {
       ${btn("Voir mon plan de la semaine &rarr;", APP_URL + "/training")}
     `, sex);
   },
+
+  onboardingReminder({ name, sex }) {
+    return base(`
+      <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#FF6B2B;text-transform:uppercase;letter-spacing:0.5px">Dernier pas &agrave; franchir</p>
+      <h1 style="margin:0 0 16px;font-size:24px;font-weight:800;color:#111;letter-spacing:-0.3px">${name}, configure ta 1&egrave;re course !</h1>
+      <p style="margin:0 0 16px;font-size:15px;color:#444;line-height:1.7">Ton compte FuelRun est pr&ecirc;t, mais ton plan d'entra&icirc;nement attend que tu lui dises o&ugrave; tu vas.</p>
+      <p style="margin:0 0 20px;font-size:15px;color:#444;line-height:1.7">En <strong>2 minutes</strong>, choisis ta prochaine course (semi, marathon, trail, 10&nbsp;km&hellip;) et on te construit un plan personnalis&eacute; jusqu'au jour J.</p>
+      <table role="presentation" style="background:#fff8f5;border-radius:10px;padding:16px 20px;width:100%;margin:0 0 24px;border:1px solid #ffe4d6">
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#127939;&nbsp; Choisis ta distance et ta date</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#128170;&nbsp; D&eacute;finis ton niveau (d&eacute;butant &agrave; expert)</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#128197;&nbsp; Re&ccedil;ois un plan hebdomadaire adapt&eacute;</td></tr>
+      </table>
+      ${btn("Configurer ma course &rarr;", APP_URL + "/courses")}
+      <p style="margin:24px 0 0;font-size:13px;color:#888;line-height:1.6">Pas pr&ecirc;t pour une course&nbsp;? Tu peux aussi suivre tes s&eacute;ances sans objectif.</p>
+    `, sex);
+  },
+
+  reactivation({ name, sex, daysInactive }) {
+    return base(`
+      <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#FF6B2B;text-transform:uppercase;letter-spacing:0.5px">Ton Coach t'attend</p>
+      <h1 style="margin:0 0 16px;font-size:24px;font-weight:800;color:#111;letter-spacing:-0.3px">${name}, on reprend ?</h1>
+      <p style="margin:0 0 16px;font-size:15px;color:#444;line-height:1.7">Pas vu depuis <strong>${daysInactive}&nbsp;jours</strong> &mdash; le running c'est comme la musique, un peu tous les jours vaut mieux que beaucoup d'un coup.</p>
+      <p style="margin:0 0 20px;font-size:15px;color:#444;line-height:1.7">M&ecirc;me 20&nbsp;min de footing cette semaine, et ton plan redevient actionnable. On t'a mis la s&eacute;ance la plus simple en premier.</p>
+      <table role="presentation" style="background:#fff8f5;border-radius:10px;padding:16px 20px;width:100%;margin:0 0 24px;border:1px solid #ffe4d6">
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#9201;&nbsp; S&eacute;ance pr&eacute;vue : footing 20-30&nbsp;min allure confort</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#128170;&nbsp; Ton Coach adapte le plan &agrave; ta reprise</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#127942;&nbsp; Ton streak repart d&egrave;s que tu loggues une s&eacute;ance</td></tr>
+      </table>
+      ${btn("Ouvrir ma s&eacute;ance &rarr;", APP_URL + "/training")}
+      <p style="margin:24px 0 0;font-size:13px;color:#888;line-height:1.6">Un souci (blessure, manque de temps)&nbsp;? Dis-le au Coach, il adaptera.</p>
+    `, sex);
+  },
+
+  trialEnding({ name, plan, daysLeft, sex }) {
+    const labels = { pro: "Pro", essential: "Essentiel" };
+    const planLabel = labels[plan] || "payant";
+    const price = plan === "pro" ? "12,99 &euro;" : "6,99 &euro;";
+    return base(`
+      <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#FF6B2B;text-transform:uppercase;letter-spacing:0.5px">Fin de ton essai dans ${daysLeft}&nbsp;jour${daysLeft > 1 ? "s" : ""}</p>
+      <h1 style="margin:0 0 16px;font-size:24px;font-weight:800;color:#111;letter-spacing:-0.3px">${name}, satisfait de ton plan ${planLabel} ?</h1>
+      <p style="margin:0 0 16px;font-size:15px;color:#444;line-height:1.7">Ton essai gratuit se termine dans <strong>${daysLeft}&nbsp;jour${daysLeft > 1 ? "s" : ""}</strong>. Sans action de ta part, ton abonnement ${planLabel} (${price}/mois) se d&eacute;clenchera automatiquement.</p>
+      <table role="presentation" style="background:#fff8f5;border-radius:10px;padding:16px 20px;width:100%;margin:0 0 24px;border:1px solid #ffe4d6">
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#9989;&nbsp; Continue sans rien faire &mdash; tu gardes ton Coach et ton plan</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#128178;&nbsp; Passe &agrave; l'offre annuelle &mdash; &eacute;conomise 20&nbsp;%</td></tr>
+        <tr><td style="font-size:14px;color:#444;padding:4px 0">&#10060;&nbsp; R&eacute;silie en 2 clics depuis ton profil</td></tr>
+      </table>
+      ${btn("G&eacute;rer mon abonnement &rarr;", APP_URL + "/profile")}
+      <p style="margin:24px 0 0;font-size:13px;color:#888;line-height:1.6">Un doute&nbsp;? R&eacute;ponds &agrave; cet e-mail, on te r&eacute;pond en direct.</p>
+    `, sex);
+  },
 };

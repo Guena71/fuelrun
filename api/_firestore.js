@@ -62,18 +62,39 @@ export function parseUser(doc) {
   const pf = f.profile?.mapValue?.fields || {};
   const rf = f.race?.mapValue?.fields    || {};
   const sf = f.stats?.mapValue?.fields   || {};
+  const ef = f.emailsSent?.mapValue?.fields || {};
+  const emailsSent = {};
+  Object.keys(ef).forEach(k => { emailsSent[k] = num(ef[k]); });
   return {
     uid:           doc.name.split("/").pop(),
     email:         str(f.email),
     name:          str(pf.name) || "Champion",
     sex:           str(pf.sex) || null, // "M" / "F" / null
+    plan:          str(pf.plan) || "gratuit",
     raceName:      str(rf.name),
     raceDate:      str(rf.date),
     raceDist:      num(rf.dist) || 42,
     statsKm:       num(sf.km),
     statsSessions: num(sf.sessions),
     statsStreak:   num(sf.streak),
+    trialEnd:      num(f.trialEnd),      // timestamp epoch (sec) — ecrit par stripe-webhook
+    emailsSent,                            // { onboarding: ts, reactivation: ts, trialEnding: ts }
+    createdAtMs:   doc.createTime ? Date.parse(doc.createTime) : 0,
+    updatedAtMs:   doc.updateTime ? Date.parse(doc.updateTime) : 0,
   };
+}
+
+// Marque un type d'email comme envoye (epoch sec)
+export async function markEmailSent(uid, type, adminToken) {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}?updateMask.fieldPaths=emailsSent.${type}`;
+  try {
+    await fetch(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
+      body: JSON.stringify({ fields: { emailsSent: { mapValue: { fields: { [type]: { integerValue: String(Math.floor(Date.now()/1000)) } } } } } }),
+    });
+  } catch (e) { console.error("markEmailSent", uid, type, e.message); }
 }
 
 export async function getUserByUid(uid) {
