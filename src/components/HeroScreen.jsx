@@ -4,6 +4,7 @@ import { SURF2, BORD, TXT, SUB, MUT, OR } from "../data/constants.js";
 import { RunnerHero } from "./RunnerHero.jsx";
 import { Btn } from "./ui.jsx";
 import { LegalModal } from "./LegalModal.jsx";
+import { Avatar } from "./Avatar.jsx";
 
 var QUOTES=[
   "Pas besoin d'être rapide, l'important est de commencer !",
@@ -21,7 +22,7 @@ var SLIDES=[
 
 export function LogoBar(p){
   var navigate=useNavigate();
-  var initials=p.profile?(p.profile.name||"").split(" ").map(function(w){return w[0]||"";}).join("").slice(0,2).toUpperCase()||"?":"";
+  var name=p.profile&&p.profile.name?p.profile.name:"";
   return(
     <div style={{display:"flex",alignItems:"center",paddingTop:"max(16px, env(safe-area-inset-top, 16px))",paddingBottom:12,paddingLeft:20,paddingRight:20,flexShrink:0}}>
       <div onClick={function(){navigate("/home");}} style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer"}}>
@@ -29,9 +30,9 @@ export function LogoBar(p){
         <span style={{fontSize:34,fontWeight:800,color:TXT,letterSpacing:"-0.5px"}}>FuelRun</span>
       </div>
       <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
-        {p.onProfile&&(
-          <button onClick={p.onProfile} title="Mon profil" style={{width:38,height:38,borderRadius:12,background:"linear-gradient(135deg,"+OR+"44,#1a0800)",border:"2px solid "+OR+"55",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontFamily:"inherit"}}>
-            <span style={{fontSize:13,fontWeight:700,color:OR}}>{initials}</span>
+        {p.onProfile&&name&&(
+          <button onClick={p.onProfile} title="Mon profil" style={{width:38,height:38,padding:0,borderRadius:"50%",background:"none",border:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontFamily:"inherit"}}>
+            <Avatar name={name} size={38}/>
           </button>
         )}
         {p.onSignOut&&(
