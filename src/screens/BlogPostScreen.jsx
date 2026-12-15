@@ -80,7 +80,7 @@ export function BlogPostScreen(){
         <h1 style={{fontSize:30,fontWeight:800,color:TXT,lineHeight:1.2,margin:"0 0 16px",letterSpacing:"-0.5px"}}>{post.title}</h1>
         <p style={{fontSize:16,color:SUB,lineHeight:1.65,margin:"0 0 24px",fontWeight:500}}>{post.description}</p>
         <div className="blog-body" style={{color:TXT,fontSize:15,lineHeight:1.75}} dangerouslySetInnerHTML={{__html: post.html}}/>
-        <style>{`.blog-body h2{font-size:21px;font-weight:800;margin:28px 0 12px;color:${TXT};letter-spacing:-0.2px}.blog-body h3{font-size:17px;font-weight:700;margin:20px 0 10px;color:${TXT}}.blog-body p{margin:0 0 14px}.blog-body ul,.blog-body ol{margin:0 0 16px;padding-left:22px}.blog-body li{margin-bottom:6px}.blog-body strong{color:${TXT};font-weight:700}.blog-body table th,.blog-body table td{font-size:14px}`}</style>
+        <style>{`.blog-body h2{font-size:21px;font-weight:800;margin:28px 0 12px;color:${TXT};letter-spacing:-0.2px}.blog-body h3{font-size:17px;font-weight:700;margin:20px 0 10px;color:${TXT}}.blog-body p{margin:0 0 14px}.blog-body ul,.blog-body ol{margin:0 0 16px;padding-left:22px}.blog-body li{margin-bottom:6px}.blog-body strong{color:${TXT};font-weight:700}.blog-body table th,.blog-body table td{font-size:14px;color:#111}.blog-body table th{background:#e5e5e5 !important}.blog-body table td{background:#f5f5f5}`}</style>
 
         {related.length>0&&(
           <div style={{marginTop:40,paddingTop:24,borderTop:"1px solid "+BORD}}>

@@ -67,7 +67,7 @@ export function HeroScreen(p){
     var sl=SLIDES[slide];
     var isLast=slide===SLIDES.length-1;
     return(
-      <div style={{height:"100vh",background:"linear-gradient(160deg,#1c0a00 0%,#120600 30%,#0a0a0a 65%,#0a0a0a 100%)",display:"flex",flexDirection:"column",overflow:"hidden",position:"relative"}}>
+      <main style={{height:"100vh",background:"linear-gradient(160deg,#1c0a00 0%,#120600 30%,#0a0a0a 65%,#0a0a0a 100%)",display:"flex",flexDirection:"column",overflow:"hidden",position:"relative"}}>
         <div style={{position:"absolute",top:-80,right:-80,width:320,height:320,borderRadius:"50%",background:sl.color,opacity:0.07,pointerEvents:"none"}}/>
         {/* Header */}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",paddingRight:24,flexShrink:0}}>
@@ -100,13 +100,13 @@ export function HeroScreen(p){
             )}
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   /* ── Page principale ────────────────────────────────────────────────── */
   return(
-    <div style={{height:"100vh",background:"linear-gradient(160deg,#1c0a00 0%,#120600 30%,#0a0a0a 65%,#0a0a0a 100%)",display:"flex",flexDirection:"column",overflow:"hidden",position:"relative"}}>
+    <main style={{height:"100vh",background:"linear-gradient(160deg,#1c0a00 0%,#120600 30%,#0a0a0a 65%,#0a0a0a 100%)",display:"flex",flexDirection:"column",overflow:"hidden",position:"relative"}}>
       <div style={{position:"absolute",top:-80,right:-80,width:320,height:320,borderRadius:"50%",background:OR,opacity:0.07,pointerEvents:"none"}}/>
       <div style={{position:"absolute",bottom:80,left:-60,width:200,height:200,borderRadius:"50%",background:OR,opacity:0.04,pointerEvents:"none"}}/>
 
@@ -147,6 +147,6 @@ export function HeroScreen(p){
         </div>
       </div>
       <LegalModal open={legal} onClose={function(){setLegal(null);}}/>
-    </div>
+    </main>
   );
 }
