@@ -166,7 +166,7 @@ export function HomeScreen(p){
             {(function(){
               var lvl=xpToLevel((p.gamification&&p.gamification.xp)||0);
               var ring=lvl.min>=3500?"#FFD166":lvl.min>=1500?"#C0C0C0":lvl.min>=500?"#CD7F32":null;
-              return <div onClick={function(){p.onGoToProfile&&p.onGoToProfile();}} style={{cursor:"pointer"}} title="Mon profil"><Avatar name={p.profile.name||"Coureur"} size={44} ring={ring}/></div>;
+              return <div onClick={function(){p.onGoToProfile&&p.onGoToProfile();}} style={{cursor:"pointer"}} title="Mon profil"><Avatar name={p.profile.name||"Coureur"} size={44} ring={ring} colorIndex={p.profile.avatarColorIndex}/></div>;
             })()}
             <div>
               <div style={{fontSize:12,color:OR,fontWeight:600,textTransform:"uppercase",letterSpacing:1.2,marginBottom:4}}>{greeting}</div>

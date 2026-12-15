@@ -10,7 +10,7 @@ import { LogoBar } from "../components/HeroScreen.jsx";
 import { Btn, Card } from "../components/ui.jsx";
 import { UpgradeModal } from "../components/UpgradeModal.jsx";
 import { LegalModal } from "../components/LegalModal.jsx";
-import { Avatar } from "../components/Avatar.jsx";
+import { Avatar, AVATAR_PALETTE } from "../components/Avatar.jsx";
 
 export function ProfileScreen(p){
   var [cancelLoading,setCancelLoading]=useState(false);
@@ -23,6 +23,8 @@ export function ProfileScreen(p){
   var [vdotResult,setVdotResult]=useState(null);
   var [showResetModal,setShowResetModal]=useState(false);
   var [showDeleteModal,setShowDeleteModal]=useState(false);
+  var [showColorPicker,setShowColorPicker]=useState(false);
+  var avatarColor=typeof p.profile.avatarColorIndex==="number"?p.profile.avatarColorIndex:undefined;
   var [showVdotUpgrade,setShowVdotUpgrade]=useState(false);
   var [vdotError,setVdotError]=useState("");
   var [legalOpen,setLegalOpen]=useState(null);
@@ -84,7 +86,9 @@ export function ProfileScreen(p){
         <button onClick={function(){p.onBack&&p.onBack();}} style={{width:"100%",padding:"13px 16px",marginBottom:16,borderRadius:12,background:OR+"12",border:"1px solid "+OR+"33",color:OR,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",gap:8}}>← Retour à l'accueil</button>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
           <div style={{display:"flex",alignItems:"center",gap:14}}>
-            <Avatar name={p.profile.name||"Coureur"} size={56}/>
+            <div onClick={function(){setShowColorPicker(function(v){return !v;});}} style={{cursor:"pointer"}} title="Changer la couleur">
+              <Avatar name={p.profile.name||"Coureur"} size={56} colorIndex={avatarColor}/>
+            </div>
             <div>
               <div style={{fontSize:20,fontWeight:700,color:TXT}}>{p.profile.name||"Coureur"}</div>
               <button onClick={function(){cycleLevel();}} style={{fontSize:13,color:OR,marginTop:4,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,padding:"2px 8px",borderRadius:8,background:OR+"15",border:"1px solid "+OR+"33",fontFamily:"inherit"}}>
@@ -98,6 +102,31 @@ export function ProfileScreen(p){
             </button>
           )}
         </div>
+
+        {showColorPicker&&(
+          <div style={{padding:"12px 14px",borderRadius:12,background:SURF2,border:"1px solid "+BORD,marginBottom:16}}>
+            <div style={{fontSize:11,color:MUT,fontWeight:600,marginBottom:10,textTransform:"uppercase",letterSpacing:0.8}}>Couleur de l'avatar</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:10}}>
+              {AVATAR_PALETTE.map(function(c,i){
+                var selected=avatarColor===i||(avatarColor===undefined&&i===0&&false);
+                return(
+                  <button key={i} onClick={function(){p.onPatchProfile&&p.onPatchProfile({avatarColorIndex:i});}} title={"Couleur "+(i+1)} style={{
+                    width:32,height:32,borderRadius:"50%",
+                    background:"linear-gradient(135deg,"+c.bg+","+c.bg+"cc)",
+                    border:"2px solid "+(avatarColor===i?"#fff":"transparent"),
+                    boxShadow:avatarColor===i?"0 0 0 2px "+c.bg:"none",
+                    cursor:"pointer",padding:0,fontFamily:"inherit"
+                  }}/>
+                );
+              })}
+              <button onClick={function(){p.onPatchProfile&&p.onPatchProfile({avatarColorIndex:null});}} title="Automatique (basé sur le nom)" style={{
+                width:32,height:32,borderRadius:"50%",background:"transparent",
+                border:"1px dashed "+MUT,color:MUT,fontSize:11,fontWeight:700,
+                cursor:"pointer",fontFamily:"inherit"
+              }}>Auto</button>
+            </div>
+          </div>
+        )}
 
         {(function(){
           var pl=PLANS.find(function(x){return x.id===(p.profile.plan||"gratuit");});

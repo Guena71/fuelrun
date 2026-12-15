@@ -32,7 +32,7 @@ export function LogoBar(p){
       <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
         {p.onProfile&&name&&(
           <button onClick={p.onProfile} title="Mon profil" style={{width:38,height:38,padding:0,borderRadius:"50%",background:"none",border:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontFamily:"inherit"}}>
-            <Avatar name={name} size={38}/>
+            <Avatar name={name} size={38} colorIndex={p.profile&&p.profile.avatarColorIndex}/>
           </button>
         )}
         {p.onSignOut&&(
