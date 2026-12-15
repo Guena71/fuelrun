@@ -33,13 +33,9 @@ var BlogScreen     = lazy(function(){return import("./screens/BlogScreen.jsx").t
 var BlogPostScreen = lazy(function(){return import("./screens/BlogPostScreen.jsx").then(function(m){return{default:m.BlogPostScreen};});});
 var LeaderboardScreen = lazy(function(){return import("./screens/LeaderboardScreen.jsx").then(function(m){return{default:m.LeaderboardScreen};});});
 
-function ScreenLoader(){
-  return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"60vh",color:OR,fontSize:14,fontWeight:600}}>
-      Chargement…
-    </div>
-  );
-}
+import { SkeletonScreen } from "./components/Skeleton.jsx";
+import { celebrate, haptic } from "./utils/anim.js";
+function ScreenLoader(){ return <SkeletonScreen/>; }
 
 var NAV=[
   {path:"/home",     label:"Accueil", icon:function(c){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 11L12 3l9 8v9a1 1 0 01-1 1h-5v-5h-6v5H4a1 1 0 01-1-1v-9z" stroke={c} strokeWidth="1.8" strokeLinejoin="round"/></svg>;}},
@@ -526,6 +522,8 @@ export default function App(){
     });
     addXP(xp,"Séance validée");
     showToast("Séance enregistrée ✓ +"+xp+" pts","ok");
+    haptic(15);
+    celebrate({count:28});
     logEvent(analytics,"session_logged",{km:km});
     // Vérifier si le challenge de la semaine est accompli
     var wk=getWeeklyContractKey();

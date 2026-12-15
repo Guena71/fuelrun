@@ -7,6 +7,8 @@ import { weeksUntil, fmtS, durStr } from "../utils/date.js";
 import { buildPlan, getPlanWeeks } from "../utils/plan.js";
 import { weatherAdvice } from "../utils/weather.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
+import { Avatar } from "../components/Avatar.jsx";
+import { xpToLevel } from "../utils/gamification.js";
 import { getWeeklyContractKey, generateWeeklyChallenge, challengeProgress } from "../utils/gamification.js";
 import { shareChallenge, shareRun } from "../utils/share.js";
 import { planLevel } from "../utils/nutrition.js";
@@ -159,9 +161,16 @@ export function HomeScreen(p){
       <div style={{position:"relative",overflow:"hidden",background:"linear-gradient(150deg,#1c0f00 0%,#110900 45%,"+BG+" 100%)",padding:"16px 20px 20px"}}>
         <div style={{position:"absolute",top:-60,right:-60,width:240,height:240,borderRadius:"50%",background:OR,opacity:0.05,pointerEvents:"none"}}/>
         <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:16}}>
-          <div>
-            <div style={{fontSize:12,color:OR,fontWeight:600,textTransform:"uppercase",letterSpacing:1.2,marginBottom:4}}>{greeting}</div>
-            <div style={{fontSize:28,fontWeight:800,color:TXT,letterSpacing:"-0.5px",lineHeight:1}}>{p.profile.name||"Champion"}</div>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            {(function(){
+              var lvl=xpToLevel((p.gamification&&p.gamification.xp)||0);
+              var ring=lvl.min>=3500?"#FFD166":lvl.min>=1500?"#C0C0C0":lvl.min>=500?"#CD7F32":null;
+              return <Avatar name={p.profile.name||"Coureur"} size={44} ring={ring}/>;
+            })()}
+            <div>
+              <div style={{fontSize:12,color:OR,fontWeight:600,textTransform:"uppercase",letterSpacing:1.2,marginBottom:4}}>{greeting}</div>
+              <div style={{fontSize:28,fontWeight:800,color:TXT,letterSpacing:"-0.5px",lineHeight:1}}>{p.profile.name||"Champion"}</div>
+            </div>
           </div>
           {(function(){
             var now=new Date();
@@ -181,7 +190,7 @@ export function HomeScreen(p){
         {/* Badges */}
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14,flexWrap:"wrap"}}>
           {(function(){var lvl=planLevel(p.profile);var col=lvl>=2?OR:lvl>=1?BL:MUT;var label=lvl>=2?"Pro":lvl>=1?"Essentiel":"Gratuit";return(<span style={{fontSize:10,fontWeight:700,color:col,background:col+"18",border:"1px solid "+col+"44",borderRadius:20,padding:"3px 10px",textTransform:"uppercase",letterSpacing:0.8}}>{label}</span>);})()}
-          {p.profile&&p.profile.vdotPaces&&<span style={{fontSize:10,fontWeight:700,color:GR,background:GR+"18",border:"1px solid "+GR+"44",borderRadius:20,padding:"3px 10px",letterSpacing:0.5}}>⚡ Mes allures</span>}
+          {p.profile&&p.profile.vdotPaces&&<span style={{fontSize:10,fontWeight:700,color:GR,background:GR+"18",border:"1px solid "+GR+"44",borderRadius:20,padding:"3px 10px",letterSpacing:0.5}}>📈 Mes allures</span>}
           {isTaper&&<span style={{fontSize:10,fontWeight:700,color:YE,background:YE+"18",border:"1px solid "+YE+"44",borderRadius:20,padding:"3px 10px",letterSpacing:0.5}}>🎯 Affûtage</span>}
         </div>
 
@@ -230,7 +239,7 @@ export function HomeScreen(p){
                     );});
                   })()}
                   <div style={{display:"flex",gap:8,marginTop:4}}>
-                    <button onClick={function(e){e.stopPropagation();p.onGoToCoach&&p.onGoToCoach();}} style={{flex:1,padding:"11px",borderRadius:10,background:OR+"22",border:"1px solid "+OR+"55",color:OR,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>💬 Parler au Coach</button>
+                    <button onClick={function(e){e.stopPropagation();p.onGoToCoach&&p.onGoToCoach();}} style={{flex:1,padding:"11px",borderRadius:10,background:OR+"22",border:"1px solid "+OR+"55",color:OR,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Parler au Coach →</button>
                     <button onClick={function(e){e.stopPropagation();p.onGoToJournal&&p.onGoToJournal(p.race.dist);}} style={{flex:1,padding:"11px",borderRadius:10,background:GR+"22",border:"1px solid "+GR+"55",color:GR,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>✓ Valider ma course</button>
                   </div>
                   <div onClick={function(){setRaceDayExpanded(false);}} style={{textAlign:"center",color:MUT,fontSize:11,padding:"4px 0",cursor:"pointer"}}>↑ Réduire</div>

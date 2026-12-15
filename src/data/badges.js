@@ -32,7 +32,7 @@ export var BADGE_DEFS=[
   },
   {
     id:"streak_3",
-    emoji:"⚡",
+    emoji:"🔗",
     name:"Enchaînement",
     desc:"3 jours de suite avec une séance",
     check:function(ctx){return ctx.stats.streak>=3;},
@@ -113,7 +113,7 @@ export var BADGE_DEFS=[
   },
   {
     id:"level_3",
-    emoji:"⚡",
+    emoji:"🥈",
     name:"Compétiteur",
     desc:"Atteins le niveau Compétiteur (1500 pts)",
     check:function(ctx){return (ctx.gamification.xp||0)>=1500;},

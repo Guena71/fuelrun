@@ -14,7 +14,7 @@ export var LEVELS=[
   {name:"Débutant",   emoji:"🌱", min:0,    max:499},
   {name:"Coureur",    emoji:"👟", min:500,  max:1499},
   {name:"Compétiteur",emoji:"🔥", min:1500, max:3499},
-  {name:"Elite",      emoji:"⚡", min:3500, max:6999},
+  {name:"Elite",      emoji:"🥇", min:3500, max:6999},
   {name:"Champion",   emoji:"🏆", min:7000, max:Infinity},
 ];
 

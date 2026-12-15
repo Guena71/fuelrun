@@ -161,7 +161,7 @@ export function CoachScreen(p){
                 <div style={{width:pct+"%",height:"100%",background:done?GR:OR,borderRadius:4,transition:"width 0.5s"}}/>
               </div>
               {!done&&<button onClick={function(){send(chalMsg);}} style={{width:"100%",padding:"6px",borderRadius:8,background:OR+"18",border:"1px solid "+OR+"33",color:OR,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>
-                💬 Demander des conseils au coach →
+                Demander des conseils au coach →
               </button>}
             </div>
           );

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { BG, SURF, SURF2, BORD, TXT, SUB, MUT, OR, BL, GR } from "../data/constants.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
+import { Avatar } from "../components/Avatar.jsx";
+import { SkeletonList } from "../components/Skeleton.jsx";
 
 var TABS = [
   { key: "week",   label: "Semaine", unit: "km", valueKey: "weekKm" },
@@ -49,7 +51,7 @@ export function LeaderboardScreen(p){
       {err ? (
         <div style={{textAlign:"center",padding:"40px 20px",color:SUB,fontSize:14}}>{err}</div>
       ) : !data ? (
-        <div style={{textAlign:"center",padding:"40px 20px",color:MUT,fontSize:13}}>Chargement…</div>
+        <div style={{background:SURF,border:"1px solid "+BORD,borderRadius:16,overflow:"hidden"}}><SkeletonList count={6}/></div>
       ) : rows.length === 0 ? (
         <div style={{textAlign:"center",padding:"40px 20px",color:MUT,fontSize:13}}>
           Pas encore de coureur classé sur cette période.<br/>
@@ -60,9 +62,11 @@ export function LeaderboardScreen(p){
           {rows.map(function(r,i){
             var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i+1) + ".";
             var isMe = meName && r.name.toLowerCase().indexOf(meName)===0;
+            var ring = i===0 ? "#FFD166" : i===1 ? "#C0C0C0" : i===2 ? "#CD7F32" : null;
             return (
-              <div key={i} style={{display:"flex",alignItems:"center",padding:"12px 16px",borderBottom:i<rows.length-1?"1px solid "+BORD:"none",background:isMe?OR+"15":"transparent"}}>
-                <div style={{width:34,fontSize:14,fontWeight:700,color:i<3?OR:MUT,textAlign:"center"}}>{medal}</div>
+              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 16px",borderBottom:i<rows.length-1?"1px solid "+BORD:"none",background:isMe?OR+"15":"transparent"}}>
+                <div style={{width:26,fontSize:13,fontWeight:700,color:i<3?OR:MUT,textAlign:"center"}}>{i<3?medal:(i+1)+"."}</div>
+                <Avatar name={r.name} size={32} ring={ring}/>
                 <div style={{flex:1,fontSize:14,fontWeight:isMe?700:600,color:TXT,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                   {r.name}{isMe?" (toi)":""}
                 </div>

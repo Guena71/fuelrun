@@ -86,7 +86,7 @@ export function SessionCard(p){
       )}
       {p.isNext&&!p.isBoss&&(
         <div style={{background:"linear-gradient(90deg,"+sc+"cc,"+sc+"88)",padding:"5px 14px",display:"flex",alignItems:"center",gap:6}}>
-          <span style={{fontSize:10}}>{isStrength?"💪":"⚡"}</span>
+          <span style={{fontSize:10}}>{isStrength?"💪":"👟"}</span>
           <span style={{fontSize:10,fontWeight:700,color:"#fff",textTransform:"uppercase",letterSpacing:0.8}}>{isStrength?"Séance de renforcement":"Prochaine séance"}</span>
         </div>
       )}

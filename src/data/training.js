@@ -10,7 +10,7 @@ export var LEVELS=[
   {id:"starter",  label:"Je démarre",    sub:"Mes premiers kilomètres",           emoji:"🌱"},
   {id:"beginner", label:"Débutant",       sub:"Moins d'un an de pratique",         emoji:"🏃"},
   {id:"intermediate",label:"Intermédiaire",sub:"1 à 3 ans, quelques courses",      emoji:"🔥"},
-  {id:"advanced", label:"Avancé",         sub:"Compétiteur régulier",              emoji:"⚡"},
+  {id:"advanced", label:"Avancé",         sub:"Compétiteur régulier",              emoji:"💪"},
   {id:"expert",   label:"Expert",         sub:"Performances de haut niveau",       emoji:"🏆"}
 ];
 export var LEVEL_LABELS={starter:"Démarrage",beginner:"Débutant",intermediate:"Intermédiaire",advanced:"Avancé",expert:"Expert"};

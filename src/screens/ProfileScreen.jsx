@@ -386,7 +386,7 @@ export function ProfileScreen(p){
           );
         })()}
         <button onClick={function(){setShowSupportModal(true);}} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-          <span>💬</span>Contact & Support
+          <span>✉️</span>Contact & Support
         </button>
         <button onClick={p.onSignOut} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Se déconnecter</button>
         <button onClick={p.onNewRace} style={{width:"100%",background:"none",border:"1px solid "+OR+"44",borderRadius:12,padding:"13px",color:OR,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10}}>Changer d'objectif course</button>
@@ -464,7 +464,7 @@ export function ProfileScreen(p){
     {showSupportModal&&(
       <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:24}} onClick={function(e){if(e.target===e.currentTarget)setShowSupportModal(false);}}>
         <div style={{background:SURF,borderRadius:20,padding:"28px 24px",width:"100%",maxWidth:380,animation:"fadeIn .2s ease"}}>
-          <div style={{fontSize:24,textAlign:"center",marginBottom:12}}>💬</div>
+          <div style={{fontSize:24,textAlign:"center",marginBottom:12}}>✉️</div>
           <div style={{fontSize:18,fontWeight:700,color:TXT,textAlign:"center",marginBottom:8}}>Contact & Support</div>
           <div style={{fontSize:13,color:SUB,textAlign:"center",lineHeight:1.6,marginBottom:20}}>
             Une question, un bug, une suggestion ? On répond en moins de 24h ouvrées.
