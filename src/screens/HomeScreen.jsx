@@ -19,6 +19,41 @@ import { pickInsight } from "../utils/memory.js";
 
 function wIcon(code){return code===0?"☀️":code<=3?"⛅":code<=48?"🌫️":code<=65?"🌧️":code<=77?"❄️":code<=82?"🌦️":"⛈️";}
 
+// Explique pourquoi la séance est dimensionnée comme ça. Référencé par le "?"
+// sur la carte séance, pour éviter les "c'est bugué ?" sur la distance.
+function sessionWhy(sess,race){
+  if(!sess)return null;
+  var raceDist=race&&race.dist;
+  var map={
+    easy:{
+      title:"Endurance fondamentale",
+      body:"Base aérobie — ~30% du volume hebdo, en allure conversationnelle (tu dois pouvoir parler). C'est la séance qui fait le plus progresser sur la durée, sans fatiguer."
+    },
+    tempo:{
+      title:"Allure seuil",
+      body:"Travail à l'allure que tu peux tenir ~45 min à bloc. Repousse le point où le lactate s'accumule. ~22% du volume hebdo."
+    },
+    interval:{
+      title:"Fractionné / Côtes",
+      body:"Haute intensité, courte durée — développe ta VMA et ton économie de course. ~18% du volume hebdo, précédé d'un échauffement."
+    },
+    long:{
+      title:"Sortie longue",
+      body:raceDist?"Plafonne à ~80% de la distance de ta course ("+raceDist+" km), pas plus : on travaille l'endurance musculaire sans te griller. La durée progresse semaine après semaine.":"Travaille l'endurance musculaire, progresse semaine après semaine."
+    },
+    recovery:{
+      title:"Récupération",
+      body:"Footing très léger qui accélère l'évacuation des toxines. ~12% du volume, pas de chrono — c'est volontairement lent."
+    },
+    strength:{
+      title:"Renforcement",
+      body:"Gainage + fessiers = moins de blessures et une foulée plus efficace. Les coureurs qui font 1 séance/semaine se blessent 2× moins (études Hoff & al.)."
+    },
+    race:{title:"Jour de course",body:"C'est ton objectif. Allure gérée selon le plan, nutrition déjà testée en sortie longue."}
+  };
+  return map[sess.type]||null;
+}
+
 export function HomeScreen(p){
   var navigate = useNavigate();
   var [weather,setWeather]=useState(null);
@@ -26,6 +61,7 @@ export function HomeScreen(p){
   var [showWeather,setShowWeather]=useState(false);
   var [raceDayExpanded,setRaceDayExpanded]=useState(false);
   var [showProMetrics,setShowProMetrics]=useState(false);
+  var [showSessWhy,setShowSessWhy]=useState(false);
   var weekKey=getWeeklyContractKey();
   var challenge=generateWeeklyChallenge(p.profile||{},weekKey);
   var chalDone=challengeProgress(p.entries||{},weekKey,challenge);
@@ -294,8 +330,13 @@ export function HomeScreen(p){
                 })()}
               </div>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:sessAdjustedNote?6:12}}>
-                <div>
-                  <div style={{fontSize:20,fontWeight:800,color:TXT,letterSpacing:"-0.3px"}}>{displaySess.label}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{display:"flex",alignItems:"center",gap:8}}>
+                    <div style={{fontSize:20,fontWeight:800,color:TXT,letterSpacing:"-0.3px"}}>{displaySess.label}</div>
+                    {sessionWhy(displaySess,p.race)&&(
+                      <button onClick={function(){setShowSessWhy(function(v){return !v;});}} title="Pourquoi cette séance ?" style={{width:22,height:22,borderRadius:"50%",background:SURF2,border:"1px solid "+BORD,color:SUB,fontSize:11,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,fontFamily:"inherit",flexShrink:0}}>?</button>
+                    )}
+                  </div>
                   <div style={{fontSize:13,color:SUB,marginTop:4}}>
                     {displaySess.type==="strength"?displaySess.duration:displaySess.type!=="race"?displaySess.km+" km"+(displaySess.pace?" · "+displaySess.pace+"/km":""):"Course — "+displaySess.km+" km"}
                   </div>
@@ -308,6 +349,12 @@ export function HomeScreen(p){
                 )}
               </div>
               {sessAdjustedNote&&<div style={{fontSize:11,color:RE,fontWeight:600,marginBottom:12,padding:"6px 10px",borderRadius:8,background:RE+"0e"}}>⚠ {sessAdjustedNote}</div>}
+              {showSessWhy&&(function(){var w=sessionWhy(displaySess,p.race);if(!w)return null;return(
+                <div style={{marginBottom:12,padding:"10px 12px",borderRadius:10,background:sessCol+"0f",border:"1px solid "+sessCol+"33"}}>
+                  <div style={{fontSize:10,fontWeight:700,color:sessCol,textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>Pourquoi cette séance ?</div>
+                  <div style={{fontSize:12,color:TXT,lineHeight:1.5}}>{w.body}</div>
+                </div>
+              );})()}
               {(function(){
                 // Renforcement = étalé sur la semaine, validable n'importe quel jour
                 var isStrength=displaySess.type==="strength";

@@ -104,4 +104,28 @@ fs.mkdirSync(path.join(distDir, "blog"), { recursive: true });
 fs.writeFileSync(path.join(distDir, "blog", "index.html"), listHtml, "utf8");
 console.log(`  (liste) -> dist/blog/index.html`);
 
+// Pages landing produit (par distance)
+const landingSrc = path.join(root, "src", "data", "landing.js");
+const landingJs = fs.readFileSync(landingSrc, "utf8");
+const landingMatch = landingJs.match(/export var LANDINGS\s*=\s*(\[[\s\S]*?\n\]);/);
+if (landingMatch) {
+  const LANDINGS = Function(`"use strict";return (${landingMatch[1]})`)();
+  console.log(`\n${LANDINGS.length} landing(s) a prerender`);
+  for (const lp of LANDINGS) {
+    const url = `https://fuelrun.fr/${lp.slug}`;
+    const html = rewriteHead(template, {
+      title: `${lp.title} | FuelRun`,
+      description: lp.description,
+      url,
+      type: "website",
+      keywords: lp.keywords,
+      date: null,
+    });
+    const outDir = path.join(distDir, lp.slug);
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, "index.html"), html, "utf8");
+    console.log(`  ${lp.slug} -> dist/${lp.slug}/index.html`);
+  }
+}
+
 console.log("\nPrerender termine.");

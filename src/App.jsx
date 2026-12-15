@@ -31,6 +31,7 @@ var ProfileScreen  = lazy(function(){return import("./screens/ProfileScreen.jsx"
 var PrivacyScreen  = lazy(function(){return import("./screens/PrivacyScreen.jsx").then(function(m){return{default:m.PrivacyScreen};});});
 var BlogScreen     = lazy(function(){return import("./screens/BlogScreen.jsx").then(function(m){return{default:m.BlogScreen};});});
 var BlogPostScreen = lazy(function(){return import("./screens/BlogPostScreen.jsx").then(function(m){return{default:m.BlogPostScreen};});});
+var LandingScreen  = lazy(function(){return import("./screens/LandingScreen.jsx").then(function(m){return{default:m.LandingScreen};});});
 var LeaderboardScreen = lazy(function(){return import("./screens/LeaderboardScreen.jsx").then(function(m){return{default:m.LeaderboardScreen};});});
 
 import { SkeletonScreen } from "./components/Skeleton.jsx";
@@ -639,6 +640,7 @@ export default function App(){
   if(location.pathname==="/privacy")return <Suspense fallback={<ScreenLoader/>}><PrivacyScreen/></Suspense>;
   if(location.pathname==="/blog")return <Suspense fallback={<ScreenLoader/>}><BlogScreen/></Suspense>;
   if(location.pathname.indexOf("/blog/")===0)return <Suspense fallback={<ScreenLoader/>}><BlogPostScreen/></Suspense>;
+  if(location.pathname.indexOf("/preparer-")===0)return <Suspense fallback={<ScreenLoader/>}><LandingScreen/></Suspense>;
 
   // ── Loading ──
   if(authState==="loading")return(
