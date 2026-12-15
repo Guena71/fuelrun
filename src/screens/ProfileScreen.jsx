@@ -10,6 +10,7 @@ import { LogoBar } from "../components/HeroScreen.jsx";
 import { Btn, Card } from "../components/ui.jsx";
 import { UpgradeModal } from "../components/UpgradeModal.jsx";
 import { LegalModal } from "../components/LegalModal.jsx";
+import { Avatar } from "../components/Avatar.jsx";
 
 export function ProfileScreen(p){
   var [cancelLoading,setCancelLoading]=useState(false);
@@ -83,9 +84,7 @@ export function ProfileScreen(p){
         <button onClick={function(){p.onBack&&p.onBack();}} style={{width:"100%",padding:"13px 16px",marginBottom:16,borderRadius:12,background:OR+"12",border:"1px solid "+OR+"33",color:OR,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",gap:8}}>← Retour à l'accueil</button>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
           <div style={{display:"flex",alignItems:"center",gap:14}}>
-            <div style={{width:56,height:56,borderRadius:16,background:"linear-gradient(135deg,"+OR+"44,#1a0800)",border:"2px solid "+OR+"55",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,fontWeight:700,color:OR}}>
-              {(p.profile.name||"?").split(" ").map(function(w){return w[0];}).join("").slice(0,2).toUpperCase()}
-            </div>
+            <Avatar name={p.profile.name||"Coureur"} size={56}/>
             <div>
               <div style={{fontSize:20,fontWeight:700,color:TXT}}>{p.profile.name||"Coureur"}</div>
               <button onClick={function(){cycleLevel();}} style={{fontSize:13,color:OR,marginTop:4,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,padding:"2px 8px",borderRadius:8,background:OR+"15",border:"1px solid "+OR+"33",fontFamily:"inherit"}}>
