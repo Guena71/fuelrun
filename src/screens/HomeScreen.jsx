@@ -8,6 +8,7 @@ import { buildPlan, getPlanWeeks } from "../utils/plan.js";
 import { weatherAdvice } from "../utils/weather.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
 import { Avatar } from "../components/Avatar.jsx";
+import { OnboardingChecklist } from "../components/OnboardingChecklist.jsx";
 import { xpToLevel } from "../utils/gamification.js";
 import { getWeeklyContractKey, generateWeeklyChallenge, challengeProgress } from "../utils/gamification.js";
 import { shareChallenge, shareRun } from "../utils/share.js";
@@ -202,6 +203,16 @@ export function HomeScreen(p){
           </div>
         )}
       </div>
+
+      {/* ── Onboarding checklist (pour les nouveaux users) ──────── */}
+      <OnboardingChecklist
+        race={p.race}
+        entries={p.entries}
+        pushEnabled={p.pushEnabled}
+        onGoToCourses={function(){navigate("/courses");}}
+        onGoToTraining={function(){navigate("/training");}}
+        onEnablePush={p.onEnablePush}
+      />
 
       <div style={{padding:"16px 16px 0"}}>
 

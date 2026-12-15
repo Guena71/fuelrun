@@ -744,6 +744,8 @@ export default function App(){
               <HomeScreen profile={profile} race={race} stats={stats} entries={entries} wellbeing={wellbeing}
                 gamification={gamification}
                 user={user}
+                pushEnabled={pushEnabled}
+                onEnablePush={enablePush}
                 onCheckin={function(){setShowCheckin(true);}}
                 onShowPricing={goPrice}
                 onGoToProfile={function(){navigate("/profile");}}
