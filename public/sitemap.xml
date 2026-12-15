@@ -16,6 +16,29 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://fuelrun.fr/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fuelrun.fr/blog/plan-marathon-16-semaines-debutant</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fuelrun.fr/blog/calculer-sa-vma-methode-test</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fuelrun.fr/blog/preparer-trail-coureur-route</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://fuelrun.fr/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>

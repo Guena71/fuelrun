@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { BG, SURF, SURF2, BORD, TXT, SUB, MUT, OR, GR, BL, YE, RE } from "../data/constants.js";
 import { TYPE_COLORS } from "../data/training.js";
 import { weeksUntil, fmtS, durStr } from "../utils/date.js";
@@ -16,6 +17,7 @@ import { pickInsight } from "../utils/memory.js";
 function wIcon(code){return code===0?"☀️":code<=3?"⛅":code<=48?"🌫️":code<=65?"🌧️":code<=77?"❄️":code<=82?"🌦️":"⛈️";}
 
 export function HomeScreen(p){
+  var navigate = useNavigate();
   var [weather,setWeather]=useState(null);
   var [hourly,setHourly]=useState(null);
   var [showWeather,setShowWeather]=useState(false);
@@ -458,6 +460,18 @@ export function HomeScreen(p){
             <span style={{color:MUT,fontSize:14}}>›</span>
           </div>
         )}
+
+        {/* ── Liens secondaires ──────────────────────────── */}
+        <div style={{display:"flex",gap:8,marginBottom:12}}>
+          <button onClick={function(){navigate("/classement");}}
+             style={{flex:1,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px 12px",borderRadius:12,background:SURF,border:"1px solid "+BORD,color:TXT,fontSize:12,fontWeight:600,fontFamily:"inherit"}}>
+            <span style={{fontSize:16}}>🏆</span><span>Classement</span>
+          </button>
+          <button onClick={function(){navigate("/blog");}}
+             style={{flex:1,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px 12px",borderRadius:12,background:SURF,border:"1px solid "+BORD,color:TXT,fontSize:12,fontWeight:600,fontFamily:"inherit"}}>
+            <span style={{fontSize:16}}>📖</span><span>Blog</span>
+          </button>
+        </div>
 
       </div>
     </div>

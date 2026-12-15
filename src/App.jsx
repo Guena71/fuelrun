@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 function escHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function stripMd(t){return escHtml((t||"").replace(/\*+/g,"").replace(/_([^_\n]*)_/g,"$1").replace(/  +/g," ").trim());}
 // Capture synchronously at module load — before any effect or replaceState can clear the URL
@@ -15,18 +15,31 @@ import { CheckinModal } from "./components/CheckinModal.jsx";
 import { InstallPrompt } from "./components/InstallPrompt.jsx";
 import { OnboardingGuide } from "./components/OnboardingGuide.jsx";
 import { HeroScreen } from "./components/HeroScreen.jsx";
+// Eager (route /home + onboarding + 1er lancement : chargés d'emblée)
 import { AuthScreen } from "./screens/AuthScreen.jsx";
-import { PricingScreen } from "./screens/PricingScreen.jsx";
+import { HomeScreen } from "./screens/HomeScreen.jsx";
 import { Onboarding } from "./screens/Onboarding.jsx";
 import { FirstRunScreen } from "./screens/FirstRunScreen.jsx";
-import { HomeScreen } from "./screens/HomeScreen.jsx";
-import { TrainingScreen } from "./screens/TrainingScreen.jsx";
-import { CoursesScreen } from "./screens/CoursesScreen.jsx";
-import { JournalScreen } from "./screens/JournalScreen.jsx";
-import { SuiviScreen } from "./screens/SuiviScreen.jsx";
-import { CoachScreen } from "./screens/CoachScreen.jsx";
-import { ProfileScreen } from "./screens/ProfileScreen.jsx";
-import { PrivacyScreen } from "./screens/PrivacyScreen.jsx";
+// Lazy (routes secondaires : chargées à la navigation)
+var PricingScreen  = lazy(function(){return import("./screens/PricingScreen.jsx").then(function(m){return{default:m.PricingScreen};});});
+var TrainingScreen = lazy(function(){return import("./screens/TrainingScreen.jsx").then(function(m){return{default:m.TrainingScreen};});});
+var CoursesScreen  = lazy(function(){return import("./screens/CoursesScreen.jsx").then(function(m){return{default:m.CoursesScreen};});});
+var JournalScreen  = lazy(function(){return import("./screens/JournalScreen.jsx").then(function(m){return{default:m.JournalScreen};});});
+var SuiviScreen    = lazy(function(){return import("./screens/SuiviScreen.jsx").then(function(m){return{default:m.SuiviScreen};});});
+var CoachScreen    = lazy(function(){return import("./screens/CoachScreen.jsx").then(function(m){return{default:m.CoachScreen};});});
+var ProfileScreen  = lazy(function(){return import("./screens/ProfileScreen.jsx").then(function(m){return{default:m.ProfileScreen};});});
+var PrivacyScreen  = lazy(function(){return import("./screens/PrivacyScreen.jsx").then(function(m){return{default:m.PrivacyScreen};});});
+var BlogScreen     = lazy(function(){return import("./screens/BlogScreen.jsx").then(function(m){return{default:m.BlogScreen};});});
+var BlogPostScreen = lazy(function(){return import("./screens/BlogPostScreen.jsx").then(function(m){return{default:m.BlogPostScreen};});});
+var LeaderboardScreen = lazy(function(){return import("./screens/LeaderboardScreen.jsx").then(function(m){return{default:m.LeaderboardScreen};});});
+
+function ScreenLoader(){
+  return(
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"60vh",color:OR,fontSize:14,fontWeight:600}}>
+      Chargement…
+    </div>
+  );
+}
 
 var NAV=[
   {path:"/home",     label:"Accueil", icon:function(c){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 11L12 3l9 8v9a1 1 0 01-1 1h-5v-5h-6v5H4a1 1 0 01-1-1v-9z" stroke={c} strokeWidth="1.8" strokeLinejoin="round"/></svg>;}},
@@ -113,7 +126,7 @@ function Splash(){
     return 0;
   });
   if(step===0)return <HeroScreen onCommencer={function(){setStep(1);}} onLogin={function(){setStep(2);}}/>;
-  if(step===1)return <PricingScreen onStart={function(){setStep(2);}}/>;
+  if(step===1)return <Suspense fallback={<ScreenLoader/>}><PricingScreen onStart={function(){setStep(2);}}/></Suspense>;
   return <AuthScreen/>;
 }
 
@@ -431,7 +444,7 @@ export default function App(){
           setAuthState("app");
           // Si on était sur "/" ou sur une route inconnue (post-login), aller à /home explicitement.
           // Empêche l'écran HeroScreen ("De débutant à finisher") de réapparaître après connexion.
-          var validRoutes=["/home","/coach","/courses","/training","/suivi","/journal","/profile","/privacy"];
+          var validRoutes=["/home","/coach","/courses","/training","/suivi","/journal","/profile","/privacy","/blog","/classement"];
           var curPath=window.location.pathname;
           if(!validRoutes.some(function(r){return curPath===r||curPath.indexOf(r+"/")===0;})){
             navigate("/home",{replace:true});
@@ -625,7 +638,9 @@ export default function App(){
   }
 
   // ── Pages publiques (sans auth) ──
-  if(location.pathname==="/privacy")return <PrivacyScreen/>;
+  if(location.pathname==="/privacy")return <Suspense fallback={<ScreenLoader/>}><PrivacyScreen/></Suspense>;
+  if(location.pathname==="/blog")return <Suspense fallback={<ScreenLoader/>}><BlogScreen/></Suspense>;
+  if(location.pathname.indexOf("/blog/")===0)return <Suspense fallback={<ScreenLoader/>}><BlogPostScreen/></Suspense>;
 
   // ── Loading ──
   if(authState==="loading")return(
@@ -724,6 +739,7 @@ export default function App(){
     <div style={{background:BG,minHeight:"100vh",display:"flex",justifyContent:"center",overflowX:"hidden",maxWidth:"100vw"}}>
       <div style={{width:"100%",maxWidth:430,background:BG,height:"100vh",display:"flex",flexDirection:"column",overflowX:"hidden",position:"relative"}}>
         <div id="main-scroll" style={{flex:1,overflowY:"auto",overflowX:"hidden",touchAction:"pan-y",paddingBottom:80}}>
+          <Suspense fallback={<ScreenLoader/>}>
           <Routes>
             <Route path="/" element={<Navigate to="/home" replace/>}/>
             <Route path="/home" element={
@@ -824,8 +840,10 @@ export default function App(){
                 onSaveError={function(msg){showToast(msg,"err");}}
               />
             }/>
+            <Route path="/classement" element={<LeaderboardScreen profile={profile}/>}/>
             <Route path="*" element={<Navigate to="/home" replace/>}/>
           </Routes>
+          </Suspense>
         </div>
         <div id="modal-root"/>
         <div style={{position:"fixed",top:0,left:0,width:2,height:2,opacity:1,background:"rgba(0,0,0,0.004)",pointerEvents:"none",willChange:"transform"}}/>
@@ -850,6 +868,7 @@ export default function App(){
 
       {showPricing&&(
         <div style={{position:"fixed",inset:0,background:BG,zIndex:450,overflowY:"auto"}}>
+          <Suspense fallback={<ScreenLoader/>}>
           <PricingScreen user={user} currentPlan={profile?profile.plan:"gratuit"} onClose={function(){setShowPricing(false);}} onUpgrade={function(plan){
             setProfile(Object.assign({},profile,{plan:plan}));
             setShowPricing(false);
@@ -861,6 +880,7 @@ export default function App(){
             setShowPricing(false);
             showToast("Formule mise à jour ✓","ok");
           }}/>
+          </Suspense>
         </div>
       )}
       {showCheckin?<CheckinModal onDone={function(wb){setWellbeing(wb);setShowCheckin(false);}} onClose={function(){setShowCheckin(false);}}/>:null}
