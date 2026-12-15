@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { BG, SURF, SURF2, BORD, TXT, SUB, MUT, OR, BL, GR } from "../data/constants.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
 import { Avatar } from "../components/Avatar.jsx";
@@ -12,6 +13,7 @@ var TABS = [
 ];
 
 export function LeaderboardScreen(p){
+  var navigate=useNavigate();
   var [data,setData]=useState(null);
   var [tab,setTab]=useState("week");
   var [err,setErr]=useState("");
@@ -30,7 +32,10 @@ export function LeaderboardScreen(p){
   return (
     <div style={{minHeight:"100vh",background:BG,padding:"0 20px 40px"}}>
       <LogoBar/>
-      <div style={{paddingTop:20,marginBottom:16}}>
+      <div style={{paddingTop:16}}>
+        <button onClick={function(){navigate("/home");}} style={{width:"100%",padding:"13px 16px",marginBottom:16,borderRadius:12,background:OR+"12",border:"1px solid "+OR+"33",color:OR,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",gap:8}}>← Retour à l'accueil</button>
+      </div>
+      <div style={{marginBottom:16}}>
         <div style={{fontSize:28,fontWeight:800,color:TXT,marginBottom:6,letterSpacing:"-0.4px"}}>Classement</div>
         <div style={{fontSize:14,color:SUB}}>
           {data ? (data.count + " coureur" + (data.count>1?"s":"") + " actif" + (data.count>1?"s":"") + " sur FuelRun") : "Chargement…"}
