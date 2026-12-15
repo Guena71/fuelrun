@@ -361,6 +361,30 @@ export function ProfileScreen(p){
         <button onClick={p.pushEnabled?p.onDisablePush:p.onEnablePush} style={{width:"100%",background:"none",border:"1px solid "+(p.pushEnabled?GR:BORD),borderRadius:12,padding:"13px",color:p.pushEnabled?GR:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
           <span>{p.pushEnabled?"🔔":"🔕"}</span>{p.pushEnabled?"Notifications activées":"Activer les notifications"}
         </button>
+        {/* ── Classement public ──────────────────────────── */}
+        {(function(){
+          var optedIn = p.profile.leaderboardOptIn !== false; // defaut true
+          return (
+            <div style={{marginBottom:10,padding:"12px 14px",borderRadius:12,background:SURF2,border:"1px solid "+BORD}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:optedIn?10:0}}>
+                <div>
+                  <div style={{fontSize:13,fontWeight:700,color:TXT}}>🏆 Apparaître dans le classement</div>
+                  <div style={{fontSize:11,color:MUT,marginTop:2}}>Classement public des coureurs FuelRun</div>
+                </div>
+                <button onClick={function(){p.onPatchProfile&&p.onPatchProfile({leaderboardOptIn:!optedIn});}}
+                  style={{width:44,height:24,borderRadius:12,background:optedIn?GR:SURF,border:"1px solid "+(optedIn?GR:BORD),position:"relative",cursor:"pointer",transition:"all .2s",padding:0}}>
+                  <div style={{width:18,height:18,borderRadius:"50%",background:"#fff",position:"absolute",top:2,left:optedIn?22:2,transition:"left .2s"}}/>
+                </button>
+              </div>
+              {optedIn&&(
+                <input type="text" placeholder="Pseudo (facultatif, sinon ton prénom)" maxLength={24}
+                  defaultValue={p.profile.leaderboardPseudo||""}
+                  onBlur={function(e){p.onPatchProfile&&p.onPatchProfile({leaderboardPseudo:e.target.value.trim()||null});}}
+                  style={{width:"100%",padding:"8px 10px",borderRadius:8,background:SURF,border:"1px solid "+BORD,color:TXT,fontSize:12,fontFamily:"inherit",boxSizing:"border-box"}}/>
+              )}
+            </div>
+          );
+        })()}
         <button onClick={function(){setShowSupportModal(true);}} style={{width:"100%",background:"none",border:"1px solid "+BORD,borderRadius:12,padding:"13px",color:SUB,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
           <span>💬</span>Contact & Support
         </button>

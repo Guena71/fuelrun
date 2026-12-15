@@ -822,6 +822,7 @@ export default function App(){
                 onBack={function(){navigate("/home");}}
                 onToast={showToast}
                 onUpdate={function(form){setProfile(Object.assign({},profile,form));}}
+                onPatchProfile={function(patch){setProfile(Object.assign({},profile,patch));}}
                 onNewRace={function(){navigate("/courses");}}
                 onReset={handleReset}
                 onSignOut={doSignOut}

@@ -4,6 +4,101 @@
 
 export var POSTS = [
   {
+    slug: "plan-10km-6-semaines-debutant",
+    title: "Plan 10 km en 6 semaines pour débutant (sans courir plus de 3 fois/semaine)",
+    description: "Tu veux finir ton premier 10 km dans 6 semaines ? Voici un plan réaliste basé sur 3 séances hebdo. Progression, allures, et ce qu'il faut éviter.",
+    date: "2026-12-15",
+    readingMin: 5,
+    keywords: ["10 km", "plan 10 km", "débutant", "6 semaines", "première course"],
+    html: `
+      <p>Le 10 km est la distance idéale pour une première course : assez longue pour en être fier, assez courte pour s'y préparer en 6 semaines sans se blesser. Prérequis : être capable de courir 20 minutes sans marcher. Si ce n'est pas le cas, consacre d'abord 3-4 semaines à construire cette base avec une méthode d'alternance marche-course.</p>
+
+      <h2>Le principe du plan : 80 / 20</h2>
+      <p>80 % de ton temps de course en <strong>allure très facile</strong> (tu dois pouvoir tenir une conversation), 20 % en travail de qualité. L'erreur numéro 1 du débutant, c'est de courir trop vite sur les footings.</p>
+
+      <h2>Semaine par semaine</h2>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+        <tr style="background:#f9f9f9"><th style="padding:8px;text-align:left;border:1px solid #ddd">Semaine</th><th style="padding:8px;text-align:left;border:1px solid #ddd">Séance 1</th><th style="padding:8px;text-align:left;border:1px solid #ddd">Séance 2</th><th style="padding:8px;text-align:left;border:1px solid #ddd">Sortie longue</th></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">1</td><td style="padding:8px;border:1px solid #ddd">30 min EF</td><td style="padding:8px;border:1px solid #ddd">25 min EF + 4 lignes droites</td><td style="padding:8px;border:1px solid #ddd">45 min</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">2</td><td style="padding:8px;border:1px solid #ddd">30 min EF</td><td style="padding:8px;border:1px solid #ddd">6×1 min allure soutenue (récup 1 min)</td><td style="padding:8px;border:1px solid #ddd">50 min</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">3</td><td style="padding:8px;border:1px solid #ddd">35 min EF</td><td style="padding:8px;border:1px solid #ddd">8×1 min allure soutenue</td><td style="padding:8px;border:1px solid #ddd">55 min</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">4</td><td style="padding:8px;border:1px solid #ddd">30 min EF (récup)</td><td style="padding:8px;border:1px solid #ddd">4×2 min allure 10 km (récup 1 min)</td><td style="padding:8px;border:1px solid #ddd">1h00 — test 8 km</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">5</td><td style="padding:8px;border:1px solid #ddd">35 min EF</td><td style="padding:8px;border:1px solid #ddd">5×3 min allure 10 km</td><td style="padding:8px;border:1px solid #ddd">1h05</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">6</td><td style="padding:8px;border:1px solid #ddd">25 min EF</td><td style="padding:8px;border:1px solid #ddd">3×2 min allure 10 km (léger)</td><td style="padding:8px;border:1px solid #ddd">COURSE</td></tr>
+      </table>
+
+      <h2>Comment estimer ton allure 10 km</h2>
+      <p>Si tu n'as jamais couru 10 km, fais le <strong>test des 2 km en fin de semaine 3</strong> : cours 2 km le plus vite possible après 15 min d'échauffement. Ton allure 10 km sera environ <strong>+ 30 à 45 secondes par km</strong> plus lente que ton allure 2 km.</p>
+
+      <h2>3 règles d'or</h2>
+      <ol>
+        <li><strong>Prends tes jours de repos au sérieux</strong>. C'est pendant le repos que ton corps progresse, pas pendant l'effort. Un jour de récup entre chaque séance, minimum.</li>
+        <li><strong>Mange une banane ou une poignée de dattes 1h avant</strong> la sortie longue. Hydrate-toi normalement — pas besoin de boisson spéciale pour moins d'1h.</li>
+        <li><strong>Ne teste rien de nouveau le jour J</strong>. Pas de nouvelles chaussures, pas de nouveau gel, pas de nouvelle tenue. Ce que tu portes, tu l'as déjà testé en sortie longue.</li>
+      </ol>
+
+      <p>Ce plan est généré automatiquement dans FuelRun quand tu choisis « 10 km » comme objectif : les séances apparaissent dans ton calendrier avec les allures calibrées sur ta VMA.</p>
+    `,
+  },
+  {
+    slug: "nutrition-sortie-longue-running",
+    title: "Nutrition avant et pendant une sortie longue : règles simples",
+    description: "Que manger la veille, le matin et pendant une sortie longue de 1h30+ ? Un guide concret pour éviter le mur et récupérer plus vite, sans complications.",
+    date: "2026-12-15",
+    readingMin: 6,
+    keywords: ["nutrition running", "sortie longue", "ravitaillement", "gel énergétique", "glucides running"],
+    html: `
+      <p>Au-delà d'1h30 d'effort, tes réserves de glycogène commencent à chuter. Si tu ne manges rien, tu finis au mur. Mais pas besoin de devenir obsessionnel : voici les règles qui marchent pour 90 % des coureurs.</p>
+
+      <h2>La veille : pâtes, oui, mais pas trop</h2>
+      <p>Le mythe du « plat de pâtes énorme » vient des années 80. La science actuelle est claire : <strong>300 à 400 g de féculents cuits</strong> au dîner de la veille suffisent amplement. Ce qui compte, c'est d'avoir maintenu un apport normal en glucides les 3 derniers jours, pas de faire une orgie la veille.</p>
+      <ul>
+        <li><strong>Féculents</strong> : pâtes, riz, pomme de terre, pain. Au choix.</li>
+        <li><strong>Peu de fibres</strong> : évite les légumes crus ou très fibreux (chou, brocoli) qui fermentent.</li>
+        <li><strong>Protéines modérées</strong> : un filet de poulet ou poisson, pas plus.</li>
+        <li><strong>Pas d'alcool, pas d'épices fortes</strong>.</li>
+      </ul>
+
+      <h2>Le matin (2-3h avant)</h2>
+      <p>Petit-déjeuner glucidique, pauvre en graisses et en fibres.</p>
+      <ul>
+        <li><strong>Options rapides :</strong> pain blanc + miel, flocons d'avoine + banane écrasée, galettes de riz + compote</li>
+        <li><strong>Évite :</strong> lait entier, œufs, viennoiseries grasses (digestion lente)</li>
+        <li><strong>Café :</strong> OK si tu as l'habitude, surtout pas une première fois le jour de la course</li>
+        <li><strong>Hydratation :</strong> 500 mL d'eau au réveil, puis 100-200 mL toutes les 30 min jusqu'au départ</li>
+      </ul>
+
+      <h2>Juste avant (15-30 min)</h2>
+      <p>Si le petit-déj est à plus de 2h, prends un snack rapide : <strong>1 banane, 2-3 dattes, ou 1 gel énergétique</strong>. 30 à 50 g de glucides, pas plus, pour éviter l'hypoglycémie réactionnelle au début de l'effort.</p>
+
+      <h2>Pendant la sortie</h2>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+        <tr style="background:#f9f9f9"><th style="padding:8px;text-align:left;border:1px solid #ddd">Durée</th><th style="padding:8px;text-align:left;border:1px solid #ddd">Glucides</th><th style="padding:8px;text-align:left;border:1px solid #ddd">Eau</th></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">1h - 1h30</td><td style="padding:8px;border:1px solid #ddd">Rien ou 1 gel à 1h</td><td style="padding:8px;border:1px solid #ddd">1-2 gorgées toutes les 20 min</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">1h30 - 2h30</td><td style="padding:8px;border:1px solid #ddd">30-40 g/h (1 gel toutes les 45 min)</td><td style="padding:8px;border:1px solid #ddd">400-500 mL/h</td></tr>
+        <tr><td style="padding:8px;border:1px solid #ddd">2h30+</td><td style="padding:8px;border:1px solid #ddd">50-70 g/h (gel + boisson iso)</td><td style="padding:8px;border:1px solid #ddd">500-700 mL/h</td></tr>
+      </table>
+      <p><strong>Les gels à la caféine</strong> (75-100 mg) sont très efficaces après 1h30. Attention à ne pas en abuser : max 2 sur une sortie longue, sinon risque d'excitation puis d'effondrement.</p>
+
+      <h2>Après : la fenêtre des 30 minutes</h2>
+      <p>Dans les 30 minutes qui suivent l'arrêt, ton corps absorbe les nutriments 2 à 3 fois plus efficacement. C'est le moment où une collation glucides + protéines (ratio 3:1) relance la récupération.</p>
+      <ul>
+        <li><strong>Simple :</strong> banane + yaourt grec</li>
+        <li><strong>Pratique :</strong> boisson de récup (poudre à mixer avec eau)</li>
+        <li><strong>Maison :</strong> lait au chocolat (étonnamment efficace)</li>
+      </ul>
+
+      <h2>Les 3 erreurs classiques</h2>
+      <ol>
+        <li><strong>Tester un nouveau gel le jour J.</strong> Chaque marque, chaque arôme, chaque formule se teste à l'entraînement. Un gel qui ne passe pas = course gâchée.</li>
+        <li><strong>Boire trop d'un coup.</strong> 500 mL en une gorgée à mi-course = crampes d'estomac assurées. Par petites gorgées régulières.</li>
+        <li><strong>Attendre d'avoir faim.</strong> Quand tu as la sensation de faim ou de « coup de barre », il est déjà trop tard. L'apport glucidique se fait en préventif.</li>
+      </ol>
+
+      <p>Dans FuelRun Pro, le Coach te propose un plan nutrition personnalisé selon ta durée de sortie et ton objectif de course (route ou trail).</p>
+    `,
+  },
+  {
     slug: "plan-marathon-16-semaines-debutant",
     title: "Plan d'entraînement marathon 16 semaines (débutant)",
     description: "Un plan complet pour préparer son premier marathon en 16 semaines, avec 3 à 4 séances par semaine. Volume progressif, sorties longues, VMA et aiguisage.",

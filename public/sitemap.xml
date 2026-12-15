@@ -21,6 +21,18 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://fuelrun.fr/blog/plan-10km-6-semaines-debutant</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fuelrun.fr/blog/nutrition-sortie-longue-running</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://fuelrun.fr/blog/plan-marathon-16-semaines-debutant</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>

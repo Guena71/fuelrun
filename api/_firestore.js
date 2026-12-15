@@ -71,6 +71,8 @@ export function parseUser(doc) {
     name:          str(pf.name) || "Champion",
     sex:           str(pf.sex) || null, // "M" / "F" / null
     plan:          str(pf.plan) || "gratuit",
+    leaderboardOptIn: pf.leaderboardOptIn?.booleanValue !== false, // defaut true
+    leaderboardPseudo: str(pf.leaderboardPseudo) || null,
     raceName:      str(rf.name),
     raceDate:      str(rf.date),
     raceDist:      num(rf.dist) || 42,

@@ -28,6 +28,10 @@ function sumKmSince(doc, sinceMs) {
 }
 
 function displayName(u) {
+  // Pseudo custom prioritaire s'il est defini
+  if (u.leaderboardPseudo && u.leaderboardPseudo.trim()) {
+    return u.leaderboardPseudo.trim().slice(0, 24);
+  }
   const n = (u.name || "").trim();
   if (!n || n === "Champion") return "Coureur " + (u.uid || "").slice(-4);
   const parts = n.split(/\s+/);
@@ -52,6 +56,7 @@ async function _handler(req, res) {
 
   const rows = docs.map((d) => {
     const u = parseUser(d);
+    if (u.leaderboardOptIn === false) return null; // user opt-out
     const wk = sumKmSince(d, sinceWeek);
     const mo = sumKmSince(d, sinceMonth);
     return {
@@ -62,7 +67,7 @@ async function _handler(req, res) {
       streak:  u.statsStreak || 0,
       sessions: u.statsSessions || 0,
     };
-  }).filter(r => r.totalKm > 0 || r.weekKm > 0); // n'affiche que les utilisateurs actifs
+  }).filter(r => r && (r.totalKm > 0 || r.weekKm > 0));
 
   const topN = (key, max = 50) =>
     [...rows].sort((a, b) => b[key] - a[key]).slice(0, max);
