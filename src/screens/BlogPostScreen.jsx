@@ -101,7 +101,7 @@ export function BlogPostScreen(){
         <div style={{marginTop:40,padding:"24px 20px",background:OR+"15",border:"1px solid "+OR+"44",borderRadius:16,textAlign:"center"}}>
           <div style={{fontSize:16,fontWeight:800,color:TXT,marginBottom:6}}>Essaie FuelRun gratuitement</div>
           <div style={{fontSize:13,color:SUB,marginBottom:14,lineHeight:1.5}}>Plan d'entraînement personnalisé selon ta VMA et ton objectif — 14 jours gratuits sur toutes les formules.</div>
-          <button onClick={function(){navigate("/");}} style={{background:OR,color:"#fff",border:"none",borderRadius:12,padding:"12px 22px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Démarrer →</button>
+          <button onClick={function(){navigate("/");}} style={{background:OR,color:"#fff",border:"none",borderRadius:12,padding:"14px 26px",fontSize:19,fontWeight:700,cursor:"pointer"}}>Démarrer →</button>
         </div>
       </article>
     </main>
