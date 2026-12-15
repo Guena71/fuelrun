@@ -16,25 +16,30 @@ async function _handler(req, res) {
   const adminToken = await getAdminToken();
   if (!adminToken) return res.status(500).json({ error: "FIREBASE_SERVICE_ACCOUNT manquant" });
 
-  const docs = await listUsers(adminToken);
+  // scrapeOnly=1 : ad-hoc trigger du scrape FFA sans renvoyer les emails
+  const url = new URL(req.url || "/", "http://x");
+  const scrapeOnly = url.searchParams.get("scrapeOnly") === "1";
   const results = { sent: 0, skipped: 0, errors: 0 };
 
-  await Promise.allSettled(docs.map(async (doc) => {
-    const user = parseUser(doc);
-    if (!user.email) { results.skipped++; return; }
-    if (!user.statsSessions && !user.statsKm) { results.skipped++; return; }
-    try {
-      await sendEmail({
-        to: user.email,
-        subject: "Ton résumé FuelRun de la semaine 🏃",
-        html: templates.weekly(user),
-      });
-      results.sent++;
-    } catch (e) {
-      console.error("cron-weekly email error", user.email, e.message);
-      results.errors++;
-    }
-  }));
+  if (!scrapeOnly) {
+    const docs = await listUsers(adminToken);
+    await Promise.allSettled(docs.map(async (doc) => {
+      const user = parseUser(doc);
+      if (!user.email) { results.skipped++; return; }
+      if (!user.statsSessions && !user.statsKm) { results.skipped++; return; }
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Ton résumé FuelRun de la semaine 🏃",
+          html: templates.weekly(user),
+        });
+        results.sent++;
+      } catch (e) {
+        console.error("cron-weekly email error", user.email, e.message);
+        results.errors++;
+      }
+    }));
+  }
 
   // Scrape FFA — best-effort, ne doit pas faire échouer le cron si ça plante
   let scrape = null;

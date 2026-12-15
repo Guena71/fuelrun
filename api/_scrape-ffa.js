@@ -196,11 +196,23 @@ async function listExistingIds(projectId, adminToken) {
   return map;
 }
 
-async function deletePastRaces(projectId, adminToken, existing) {
+// Supprime : (a) les courses dont la date est passée, et (b) les orphelines
+// — docs en DB qui ne sont plus listées côté FFA (ex : date FFA corrigée,
+// évènement retiré). Pour éviter un purge massif en cas de listing partiel,
+// safeOrphans doit valoir true (passé par l'appelant quand aucun mois n'a
+// échoué). listedIds = Set des docIds présents dans le listing courant.
+async function cleanupStaleRaces(projectId, adminToken, existing, listedIds, safeOrphans) {
   const today = new Date().toISOString().slice(0, 10);
   const toDelete = [];
+  let past = 0, orphans = 0;
   for (const [id, date] of existing.entries()) {
-    if (date && date < today) toDelete.push(`projects/${projectId}/databases/(default)/documents/races_auto/${id}`);
+    if (date && date < today) {
+      toDelete.push(`projects/${projectId}/databases/(default)/documents/races_auto/${id}`);
+      past++;
+    } else if (safeOrphans && !listedIds.has(id)) {
+      toDelete.push(`projects/${projectId}/databases/(default)/documents/races_auto/${id}`);
+      orphans++;
+    }
   }
   let deleted = 0;
   for (let i = 0; i < toDelete.length; i += 400) {
@@ -209,7 +221,7 @@ async function deletePastRaces(projectId, adminToken, existing) {
     try { await batchCommit(projectId, adminToken, writes); deleted += chunk.length; }
     catch (e) { console.error("delete chunk error", e.message); }
   }
-  return deleted;
+  return { deleted, past, orphans };
 }
 
 // Point d'entrée. Si onProgress fourni, callback appelé périodiquement.
@@ -291,9 +303,12 @@ export async function scrapeAndStoreFFA(adminToken, onProgress) {
     catch (e) { console.error("write chunk error", e.message); }
   }
 
-  // 6) Cleanup courses passées
-  log("cleanup: delete past races");
-  const deletedPast = await deletePastRaces(projectId, adminToken, existing);
+  // 6) Cleanup : passées + orphelines (si listing complet)
+  log("cleanup: delete past + orphan races");
+  const listedIds = new Set(future.map((r) => raceDocId(r.name, r.date)));
+  const safeOrphans = listingErrors === 0;
+  const cleanup = await cleanupStaleRaces(projectId, adminToken, existing, listedIds, safeOrphans);
+  log("  deleted " + cleanup.deleted + " (past: " + cleanup.past + ", orphans: " + cleanup.orphans + ", safeOrphans=" + safeOrphans + ")");
 
   return {
     listingErrors,
@@ -303,6 +318,7 @@ export async function scrapeAndStoreFFA(adminToken, onProgress) {
     fetched: toFetch.length,
     enriched: validNew.length,
     written,
-    deletedPast,
+    deletedPast: cleanup.past,
+    deletedOrphans: cleanup.orphans,
   };
 }
