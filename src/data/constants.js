@@ -1,6 +1,8 @@
 // ── Palette de couleurs ──────────────────────────────────────────────────
 export var BG="#0a0a0a",SURF="#161616",SURF2="#222222",BORD="#383838";
-export var TXT="#f0f0f0",SUB="#a0a0a0",MUT="#686868";
+// MUT remonte à #9a9a9a (contre #0a0a0a BG, ratio ~5.0:1 — conforme WCAG AA).
+// Avant : #686868 = ratio 3.2:1, échec Lighthouse color-contrast.
+export var TXT="#f0f0f0",SUB="#a0a0a0",MUT="#9a9a9a";
 export var OR="#FF5A1F",GR="#22C55E",BL="#3B82F6",PU="#A855F7",YE="#F59E0B",RE="#EF4444";
 
 // ── Feature flags ────────────────────────────────────────────────────────
