@@ -21,11 +21,11 @@ export function BlogPostScreen(){
 
   if (!post) {
     return (
-      <div style={{minHeight:"100vh",background:BG,padding:"40px 20px",textAlign:"center"}}>
+      <main style={{minHeight:"100vh",background:BG,padding:"40px 20px",textAlign:"center"}}>
         <LogoBar/>
         <div style={{marginTop:60,fontSize:18,color:SUB,fontWeight:600}}>Article introuvable.</div>
         <button onClick={function(){navigate("/blog");}} style={{marginTop:24,background:OR,color:"#fff",border:"none",borderRadius:12,padding:"12px 24px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Voir tous les articles</button>
-      </div>
+      </main>
     );
   }
 
@@ -52,7 +52,7 @@ export function BlogPostScreen(){
   var related = POSTS.filter(function(p){return p.slug!==post.slug;}).slice(0,2);
 
   return (
-    <div style={{minHeight:"100vh",background:BG,padding:"0 20px 40px"}}>
+    <main style={{minHeight:"100vh",background:BG,padding:"0 20px 40px"}}>
       <title>{post.title} | FuelRun</title>
       <meta name="description" content={post.description}/>
       <link rel="canonical" href={url}/>
@@ -104,6 +104,6 @@ export function BlogPostScreen(){
           <button onClick={function(){navigate("/");}} style={{background:OR,color:"#fff",border:"none",borderRadius:12,padding:"12px 22px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Démarrer →</button>
         </div>
       </article>
-    </div>
+    </main>
   );
 }

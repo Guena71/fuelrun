@@ -6,7 +6,7 @@ import { LogoBar } from "../components/HeroScreen.jsx";
 export function BlogScreen(){
   var navigate = useNavigate();
   return (
-    <div style={{minHeight:"100vh",background:BG,padding:"0 20px 40px"}}>
+    <main style={{minHeight:"100vh",background:BG,padding:"0 20px 40px"}}>
       <title>Blog running — plans, VMA, trail, nutrition | FuelRun</title>
       <meta name="description" content="Conseils, plans d'entraînement et guides pour progresser en running, trail et sur la route. Marathon, semi-marathon, VMA, nutrition."/>
       <link rel="canonical" href="https://fuelrun.fr/blog"/>
@@ -38,6 +38,6 @@ export function BlogScreen(){
       <div style={{marginTop:28,textAlign:"center",fontSize:13,color:MUT}}>
         D'autres articles arrivent chaque semaine.
       </div>
-    </div>
+    </main>
   );
 }

@@ -14,19 +14,19 @@ export function LandingScreen() {
 
   if (!page) {
     return (
-      <div style={{ minHeight:"100vh", background:BG, color:TXT, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
+      <main style={{ minHeight:"100vh", background:BG, color:TXT, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ textAlign:"center" }}>
           <div style={{ fontSize:18, fontWeight:700, marginBottom:8 }}>Page introuvable</div>
           <button onClick={function(){navigate("/");}} style={{ marginTop:12, padding:"10px 16px", borderRadius:10, background:OR, color:"#fff", border:"none", fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Retour à l'accueil</button>
         </div>
-      </div>
+      </main>
     );
   }
 
   function handleCta() { navigate("/"); }
 
   return (
-    <div style={{ minHeight:"100vh", background:BG, color:TXT, fontFamily:"inherit" }}>
+    <main style={{ minHeight:"100vh", background:BG, color:TXT, fontFamily:"inherit" }}>
       {/* React 19 : balises hoistées vers <head> au rendu */}
       <title>{page.title + " | FuelRun"}</title>
       <meta name="description" content={page.description} />
@@ -115,6 +115,6 @@ export function LandingScreen() {
         <a href="/blog" style={{ color:MUT, textDecoration:"none", margin:"0 10px" }}>Blog</a>·
         <a href="/privacy" style={{ color:MUT, textDecoration:"none", margin:"0 10px" }}>Confidentialité</a>
       </footer>
-    </div>
+    </main>
   );
 }
