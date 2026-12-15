@@ -18,16 +18,6 @@ const DETAIL_BASE = "https://www.athle.fr";
 const TIMEOUT_MS = 20000;
 const DETAIL_CONCURRENCY = 20;
 
-// Events dont FFA publie une date manifestement incorrecte (ex : listé en
-// août alors que l'édition se court en décembre). Le nom est normalisé
-// (minuscules, non-alphanum -> "") pour la comparaison.
-const BLACKLIST_NAMES = new Set([
-  "semimarathoncancalesaintmalo",
-]);
-function normalizeName(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
 function withTimeout(promise, ms) {
   return Promise.race([
     promise,
@@ -79,8 +69,6 @@ function parseListing(html) {
     const lc = name.toLowerCase();
     if (/\b(enfant|kids?|baby|poussin|eveil|école|ecole)\b/.test(lc)) continue;
     if (/\b(marche|nordique|raquette|cyclisme|cyclo|vtt|swimrun|triathlon|aquathlon)\b/.test(lc)) continue;
-    // Blacklist d'events à date FFA incorrecte (voir BLACKLIST_NAMES)
-    if (BLACKLIST_NAMES.has(normalizeName(name))) continue;
     races.push({
       name,
       date,
