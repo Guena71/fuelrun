@@ -166,16 +166,39 @@ export function CoursesScreen(p){
       <div style={{padding:"20px 16px 0"}}>
         <div style={{fontSize:26,fontWeight:800,color:TXT,letterSpacing:"-0.4px",marginBottom:16}}>Courses</div>
 
+        {/* ── Teaser Pro contextuel quand la limite free est atteinte ── */}
+        {!canAdd&&(
+          <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{
+            marginBottom:16,padding:"14px 16px",borderRadius:14,
+            background:"linear-gradient(135deg,"+OR+"18,"+BL+"10)",
+            border:"1px solid "+OR+"55",cursor:"pointer"
+          }}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:10,fontWeight:800,color:OR,textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>
+                  🔒 Limite atteinte
+                </div>
+                <div style={{fontSize:13,fontWeight:700,color:TXT,marginBottom:4}}>
+                  Prépare plusieurs courses à la fois
+                </div>
+                <div style={{fontSize:11,color:SUB,lineHeight:1.4}}>
+                  Essentiel : objectifs illimités · plans adaptatifs · nutrition par séance
+                </div>
+              </div>
+              <div style={{
+                fontSize:11,fontWeight:800,color:"#fff",
+                background:OR,borderRadius:10,padding:"8px 12px",
+                whiteSpace:"nowrap",flexShrink:0
+              }}>Voir →</div>
+            </div>
+          </div>
+        )}
+
         {/* ── Mes objectifs ── */}
         {savedRaces.length>0&&(
           <div style={{marginBottom:20}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
               <div style={{fontSize:13,fontWeight:700,color:TXT}}>Mes objectifs</div>
-              {!canAdd&&(
-                <div onClick={function(){p.onShowPricing&&p.onShowPricing();}} style={{fontSize:10,fontWeight:700,color:BL,background:BL+"18",border:"1px solid "+BL+"44",borderRadius:12,padding:"3px 10px",cursor:"pointer"}}>
-                  Essentiel — illimité
-                </div>
-              )}
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
               {savedRaces.map(function(r){

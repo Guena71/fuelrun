@@ -83,6 +83,22 @@ function isTrailName(name) {
   return /\b(trail|ultra|sky\s?race|vertical\s+km|\bkv\b|raid)\b/i.test(name);
 }
 
+// Fallback quand la fiche détail FFA ne contient pas la distance parsable.
+// Devine distance + type depuis le nom : "10 km de X", "Semi de X", "Marathon de X",
+// "Trail X 42 km", etc.
+function guessFromName(name) {
+  if (!name) return null;
+  const n = name.toLowerCase();
+  const kmMatch = n.match(/(\d+(?:[.,]\d+)?)\s*km\b/);
+  if (kmMatch) {
+    const d = parseFloat(kmMatch[1].replace(",", "."));
+    if (d >= 4 && d <= 300) return { dist: Math.round(d), type: isTrailName(name) ? "trail" : "route", denivM: null };
+  }
+  if (/\bmarathon\b/.test(n) && !/semi/.test(n)) return { dist: 42, type: isTrailName(name) ? "trail" : "route", denivM: null };
+  if (/\bsemi(?:[-\s]?marathon)?\b/.test(n)) return { dist: 21, type: "route", denivM: null };
+  return null;
+}
+
 // Parse la fiche détaillée pour extraire la distance + dénivelé.
 // Format observé : "épreuves [heure -] [nom épreuve] - [type] [CAT/CAT] - DIST m / DENIV m D+ / EFFORT m effort"
 function parseFicheDetail(html, eventName) {
@@ -280,8 +296,8 @@ export async function scrapeAndStoreFFA(adminToken, onProgress) {
   const t0 = Date.now();
   const enriched = await withConcurrency(toFetch, DETAIL_CONCURRENCY, async (r) => {
     const html = await fetchDetail(r.ficheUrl);
-    if (!html) return null;
-    const parsed = parseFicheDetail(html, r.name);
+    // Essaie la fiche détail, puis un fallback basé sur le nom si la fiche KO
+    const parsed = (html && parseFicheDetail(html, r.name)) || guessFromName(r.name);
     if (!parsed) return null;
     return { name: r.name, date: r.date, city: r.city, dist: parsed.dist, type: parsed.type, denivM: parsed.denivM };
   });
