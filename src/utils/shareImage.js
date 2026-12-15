@@ -40,9 +40,10 @@ export function buildRunCard(opts) {
       var km = parseFloat(opts.km) || 0;
       var min = parseFloat(opts.min) || 0;
       var sec = parseFloat(opts.sec) || 0;
+      var hasDur = min > 0;
       var paceSec = km > 0 && min > 0 ? Math.round(((min * 60 + sec) / km)) : null;
-      var paceStr = paceSec != null ? Math.floor(paceSec / 60) + "'" + (paceSec % 60 < 10 ? "0" : "") + (paceSec % 60) + '"' : "—";
-      var durStr = min ? fmtDuration(min, sec) : "—";
+      var paceStr = paceSec != null ? Math.floor(paceSec / 60) + "'" + (paceSec % 60 < 10 ? "0" : "") + (paceSec % 60) + '"' : "--'--";
+      var durStr = hasDur ? (fmtDuration(min, sec) || "--") : "--";
       var kmStr = km.toFixed(km >= 10 ? 1 : 2);
       var name = opts.name || "Coureur";
       var avatarColor = typeof opts.colorIndex === "number" ? AVATAR_COLORS[opts.colorIndex % AVATAR_COLORS.length] : AVATAR_COLORS[hashIdx(name) % AVATAR_COLORS.length];
@@ -94,16 +95,20 @@ export function buildRunCard(opts) {
 
       // Stat principale : distance
       ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
       ctx.fillStyle = "#FF5A1F";
       ctx.font = "800 28px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
       ctx.fillText("DISTANCE", 80, 340);
 
+      // On mesure la largeur du grand chiffre AVEC sa propre font avant
+      // de changer de taille — sinon le "km" se dessine chevauchant.
       ctx.fillStyle = "#fff";
       ctx.font = "900 220px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+      var kmBigW = ctx.measureText(kmStr).width;
       ctx.fillText(kmStr, 80, 520);
       ctx.fillStyle = "#a8a8a8";
       ctx.font = "700 60px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-      ctx.fillText(" km", 80 + ctx.measureText(kmStr).width, 520);
+      ctx.fillText(" km", 80 + kmBigW, 520);
 
       // Label séance
       if (opts.label) {
