@@ -1,19 +1,23 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { BG, SURF2, BORD, TXT, SUB, MUT, OR } from "../data/constants.js";
 import { getPost, POSTS } from "../data/blog.js";
 import { LogoBar } from "../components/HeroScreen.jsx";
 
 export function BlogPostScreen(){
-  var params = useParams();
+  var location = useLocation();
   var navigate = useNavigate();
-  var post = getPost(params.slug);
+  // L'écran est monté directement depuis App.jsx (indexOf("/blog/")===0),
+  // pas via <Route path="/blog/:slug">, donc useParams ne fonctionne pas :
+  // on parse le slug depuis le pathname.
+  var slug = location.pathname.replace(/^\/blog\//, "").replace(/\/+$/, "");
+  var post = getPost(slug);
 
   useEffect(function(){
     if (window.scrollTo) window.scrollTo(0, 0);
     var el = document.getElementById("main-scroll");
     if (el) el.scrollTop = 0;
-  }, [params.slug]);
+  }, [slug]);
 
   if (!post) {
     return (
