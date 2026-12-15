@@ -2,6 +2,7 @@
 // Fusionne : Google Sheet (curation manuelle, optionnel) + Firestore `races_auto` (FFA, scrapé hebdo).
 // Cache en mémoire 1h.
 import { getAdminToken } from "./_firestore.js";
+import { withSentry } from "./_sentry.js";
 
 var cache = { data: null, ts: 0 };
 var TTL = 60 * 60 * 1000;
@@ -123,7 +124,7 @@ function dedup(races) {
   return out;
 }
 
-export default async function handler(_req, res) {
+async function _handler(_req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   if (cache.data && Date.now() - cache.ts < TTL) {
     return res.status(200).json(cache.data);
@@ -142,3 +143,6 @@ export default async function handler(_req, res) {
     return res.status(200).json([]);
   }
 }
+
+
+export default withSentry(_handler, { route: "races" });

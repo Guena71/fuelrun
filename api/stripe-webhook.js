@@ -4,6 +4,7 @@
 import crypto from "crypto";
 import { sendEmail, templates } from "./_email.js";
 import { getUserByUid, getAdminToken } from "./_firestore.js";
+import { withSentry } from "./_sentry.js";
 
 function verifyStripeSignature(rawBody, signature, secret) {
   if (!signature || !secret) return false;
@@ -73,7 +74,7 @@ async function updatePlan(uid, plan, preventDowngrade = false) {
 
 export const config = { api: { bodyParser: false } };
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
 
   const chunks = [];
@@ -146,3 +147,6 @@ export default async function handler(req, res) {
 
   res.status(200).json({ received: true });
 }
+
+
+export default withSentry(_handler, { route: "stripe-webhook" });

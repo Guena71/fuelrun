@@ -2,6 +2,7 @@
 // Requiert un token Firebase valide dans Authorization: Bearer <token>
 import { sendEmail, templates } from "./_email.js";
 import { checkRateLimit } from "./_ratelimit.js";
+import { withSentry } from "./_sentry.js";
 
 const FS_BASE = () =>
   `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
@@ -36,7 +37,7 @@ async function setWelcomeSent(uid, idToken) {
   } catch {}
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const origin = req.headers.origin || "";
   if (allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
@@ -74,3 +75,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Erreur d'envoi d'email" });
   }
 }
+
+
+export default withSentry(_handler, { route: "send-email" });

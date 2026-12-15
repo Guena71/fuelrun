@@ -7,11 +7,12 @@
 
 import { sendEmail, templates } from "./_email.js";
 import { getAdminToken, listUsers, parseUser, markEmailSent } from "./_firestore.js";
+import { withSentry } from "./_sentry.js";
 
 const DAY_MS = 86400000;
 const REACTIVATION_COOLDOWN_DAYS = 14;
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   if (req.headers.authorization !== "Bearer " + process.env.CRON_SECRET) {
     return res.status(401).end("Unauthorized");
   }
@@ -91,3 +92,6 @@ export default async function handler(req, res) {
 
   res.status(200).json(results);
 }
+
+
+export default withSentry(_handler, { route: "cron-daily" });

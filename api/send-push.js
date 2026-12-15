@@ -4,6 +4,7 @@
 
 import webpush from "web-push";
 import { getAdminToken } from "./_firestore.js";
+import { withSentry } from "./_sentry.js";
 
 // Init VAPID lazy : si les env vars sont absentes, on ne crash pas au module-load
 // (sinon le check d'auth ne tournait jamais et on renvoyait 500 au lieu de 401).
@@ -44,7 +45,7 @@ async function getSubscriptions(uid) {
     .map(d => JSON.parse(d.fields.subscription.stringValue));
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
 
   // Auth obligatoire : seuls les crons internes (CRON_SECRET) peuvent envoyer des push.
@@ -74,3 +75,6 @@ export default async function handler(req, res) {
     res.status(500).json({ error: e.message });
   }
 }
+
+
+export default withSentry(_handler, { route: "send-push" });

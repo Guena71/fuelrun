@@ -4,10 +4,11 @@
 import { sendEmail, templates } from "./_email.js";
 import { getAdminToken, listUsers, parseUser } from "./_firestore.js";
 import { scrapeAndStoreFFA } from "./_scrape-ffa.js";
+import { withSentry } from "./_sentry.js";
 
 export const config = { maxDuration: 60 };
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   if (req.headers.authorization !== "Bearer " + process.env.CRON_SECRET) {
     return res.status(401).end("Unauthorized");
   }
@@ -46,3 +47,6 @@ export default async function handler(req, res) {
 
   res.status(200).json({ ...results, scrape });
 }
+
+
+export default withSentry(_handler, { route: "cron-weekly" });

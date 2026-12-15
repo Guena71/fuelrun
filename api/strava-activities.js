@@ -2,6 +2,7 @@
 // Variables Vercel : STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, FIREBASE_PROJECT_ID, FIREBASE_API_KEY, STRAVA_ENCRYPT_KEY
 
 import { encrypt, decrypt } from "./_crypto.js";
+import { withSentry } from "./_sentry.js";
 
 const FS_BASE = () =>
   `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
@@ -45,7 +46,7 @@ function fetchWithTimeout(url, options, ms = 8000) {
   return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(id));
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const _allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const _origin = req.headers.origin || "";
   if (_allowed.includes(_origin)) res.setHeader("Access-Control-Allow-Origin", _origin);
@@ -157,3 +158,6 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: "Erreur Strava" });
   }
 }
+
+
+export default withSentry(_handler, { route: "strava-activities" });

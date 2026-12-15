@@ -3,6 +3,7 @@
 // Variables d'environnement : FIREBASE_PROJECT_ID, FIREBASE_API_KEY
 
 import { checkRateLimit } from "./_ratelimit.js";
+import { withSentry } from "./_sentry.js";
 
 const FREE_PLAN_WEEKS = 3;
 
@@ -167,7 +168,7 @@ async function verifyToken(idToken) {
   return data.users?.[0]?.localId || null;
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const _allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const _origin = req.headers.origin || "";
   if (_allowed.includes(_origin)) res.setHeader("Access-Control-Allow-Origin", _origin);
@@ -220,3 +221,6 @@ export default async function handler(req, res) {
 
   res.status(200).json({ plan, userPlan });
 }
+
+
+export default withSentry(_handler, { route: "generate-plan" });

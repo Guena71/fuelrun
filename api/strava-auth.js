@@ -12,6 +12,7 @@
 import crypto from "crypto";
 import { encrypt } from "./_crypto.js";
 import { getAdminToken } from "./_firestore.js";
+import { withSentry } from "./_sentry.js";
 
 const APP_URL = "https://fuelrun.fr";
 // Page de retour après callback : /suivi (où l'utilisateur attend de voir ses imports)
@@ -46,7 +47,7 @@ function verifyState(state) {
   } catch { return null; }
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   // ── Mode POST : génération du state pour le client ──────────────────────────
   if (req.method === "POST") {
     const allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
@@ -131,3 +132,6 @@ export default async function handler(req, res) {
     return res.redirect(`${APP_URL}${RETURN_PATH}?strava=error`);
   }
 }
+
+
+export default withSentry(_handler, { route: "strava-auth" });

@@ -4,6 +4,7 @@
 
 import { getAdminToken } from "./_firestore.js";
 import { checkRateLimit } from "./_ratelimit.js";
+import { withSentry } from "./_sentry.js";
 
 const LIMITS = { gratuit: 7, essential: 30 }; // pro = illimité
 
@@ -60,7 +61,7 @@ async function setDailyCount(uid, date, count, adminToken) {
   } catch {}
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const _allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const _origin = req.headers.origin || "";
   if (_allowed.includes(_origin)) res.setHeader("Access-Control-Allow-Origin", _origin);
@@ -160,3 +161,6 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: "Service indisponible." });
   }
 }
+
+
+export default withSentry(_handler, { route: "coach" });

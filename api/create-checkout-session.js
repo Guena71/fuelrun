@@ -4,6 +4,7 @@
 // Variables : STRIPE_SECRET_KEY, STRIPE_PRICE_ESSENTIAL, STRIPE_PRICE_PRO, FIREBASE_API_KEY
 
 import { checkRateLimit } from "./_ratelimit.js";
+import { withSentry } from "./_sentry.js";
 
 const PLAN_LEVEL = { gratuit: 0, essential: 1, pro: 2 };
 const VALID_STATUS = ["active", "trialing"];
@@ -50,7 +51,7 @@ async function findActiveSub(uid, stripeKey) {
   return custSubData.data?.find(s => VALID_STATUS.includes(s.status)) || null;
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const origin = req.headers.origin || "";
   if (allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
@@ -241,3 +242,6 @@ export default async function handler(req, res) {
   if (session.error) return res.status(400).json({ error: session.error.message });
   res.status(200).json({ url: session.url });
 }
+
+
+export default withSentry(_handler, { route: "checkout" });

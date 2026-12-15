@@ -6,6 +6,7 @@
 import { encrypt } from "./_crypto.js";
 import { getAdminToken } from "./_firestore.js";
 import { checkRateLimit } from "./_ratelimit.js";
+import { withSentry } from "./_sentry.js";
 
 async function verifyToken(idToken) {
   const r = await fetch(
@@ -17,7 +18,7 @@ async function verifyToken(idToken) {
   return d.users?.[0]?.localId || null;
 }
 
-export default async function handler(req, res) {
+async function _handler(req, res) {
   const allowed = ["https://fuelrun.fr", "https://fuelrun.vercel.app"];
   const origin = req.headers.origin || "";
   if (allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
@@ -120,3 +121,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Erreur Strava" });
   }
 }
+
+
+export default withSentry(_handler, { route: "strava-token" });
